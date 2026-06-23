@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão de Mercados Públicos · SDU Sul / PMT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ===== Sistema de Gestão de Mercados — SDU Sul / PMT ===== */
+:root{
+  --azul:#164194; --azul-d:#0f2d68; --azul-l:#2a5bc4;
+  --ciano:#00b1eb; --verde:#13a538; --ambar:#fbba00; --tinta:#1d1d1b;
+  --vermelho:#d23b32;
+  --bg:#eef1f6; --card:#ffffff; --linha:#dfe4ee; --linha-d:#c8d0df;
+  --txt:#1d1d1b; --txt-mut:#5b647a; --txt-fraco:#8a93a8;
+  --raio:14px; --raio-s:9px;
+  --sombra:0 1px 2px rgba(20,40,90,.05),0 8px 24px -12px rgba(20,40,90,.18);
+  --sombra-s:0 1px 2px rgba(20,40,90,.06);
+  --mono:"Raleway",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Raleway",system-ui,-apple-system,Segoe UI,sans-serif;
+  background:var(--bg); color:var(--txt);
+  font-size:14.5px; line-height:1.5; -webkit-font-smoothing:antialiased;
+}
+.num{font-variant-numeric:tabular-nums lining-nums; letter-spacing:.01em}
+h1,h2,h3,h4{margin:0; font-weight:800; letter-spacing:-.01em; line-height:1.15}
+a{color:var(--azul-l); text-decoration:none}
+button{font-family:inherit}
+
+/* ===== Layout ===== */
+.app{display:grid; grid-template-columns:248px 1fr; min-height:100vh}
+.side{
+  background:linear-gradient(178deg,var(--azul) 0%,var(--azul-d) 100%);
+  color:#dce6fb; display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+}
+.brand{padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,.12)}
+.brand .eyebrow{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--ciano); font-weight:700}
+.brand .nome{font-size:17px; font-weight:800; color:#fff; margin-top:3px; line-height:1.15}
+.brand .sub{font-size:11px; color:#9db4e6; margin-top:2px}
+.crest{display:flex; align-items:center; gap:10px}
+.crest .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--ciano),var(--verde));
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;flex:none;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+nav{padding:12px 12px; flex:1; overflow:auto}
+.nav-grp{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#7e96cf;margin:14px 10px 6px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;background:transparent;
+  color:#cdd9f3;padding:9px 11px;border-radius:9px;cursor:pointer;font-size:13.5px;font-weight:600;margin-bottom:2px;transition:.13s}
+.nav-item svg{width:17px;height:17px;flex:none;opacity:.85}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.active{background:#fff;color:var(--azul);box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.nav-item.active svg{opacity:1}
+.side-foot{padding:14px 16px;border-top:1px solid rgba(255,255,255,.12);font-size:11px;color:#9db4e6}
+.side-foot b{color:#cdd9f3}
+
+.main{min-width:0; display:flex; flex-direction:column}
+.topbar{background:var(--card);border-bottom:1px solid var(--linha);padding:14px 28px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:20}
+.topbar .ctx{display:flex;align-items:center;gap:12px;min-width:0}
+.topbar h1{font-size:18px}
+.topbar .crumb{font-size:11px;color:var(--txt-fraco);letter-spacing:.04em;text-transform:uppercase;font-weight:700}
+.mkt-pill{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--linha-d);
+  border-radius:999px;padding:6px 8px 6px 14px}
+.mkt-pill select{border:0;background:transparent;font-weight:700;color:var(--azul);font-size:13.5px;cursor:pointer;font-family:inherit}
+.mkt-pill .tag{background:var(--azul);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.03em}
+.view{padding:24px 28px 60px;max-width:1180px;width:100%}
+
+/* ===== Componentes ===== */
+.card{background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);box-shadow:var(--sombra-s)}
+.card-h{padding:16px 20px;border-bottom:1px solid var(--linha);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card-h h3{font-size:15px}
+.card-h .desc{font-size:12px;color:var(--txt-mut);font-weight:500;margin-top:2px}
+.card-b{padding:20px}
+.section-title{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--azul);font-weight:800;margin:0 0 12px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ciano);font-weight:800}
+
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1000px){.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+
+/* KPI */
+.kpi{background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);padding:16px 18px;position:relative;overflow:hidden}
+.kpi .lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--txt-mut);font-weight:700}
+.kpi .val{font-size:27px;font-weight:800;margin-top:6px;line-height:1}
+.kpi .sub{font-size:12px;color:var(--txt-fraco);margin-top:5px}
+.kpi .bar{position:absolute;left:0;top:0;bottom:0;width:4px}
+.kpi.az .bar{background:var(--azul)} .kpi.cy .bar{background:var(--ciano)}
+.kpi.gr .bar{background:var(--verde)} .kpi.am .bar{background:var(--ambar)}
+
+/* destaque custo/m² */
+.hero-cost{background:linear-gradient(120deg,var(--azul),var(--azul-l));color:#fff;border:0;
+  border-radius:var(--raio);padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:20px;
+  box-shadow:0 14px 30px -14px rgba(22,65,148,.6)}
+.hero-cost .l . k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#a8c4ff;font-weight:800}
+.hero-cost .l .big{font-size:46px;font-weight:800;line-height:1;margin-top:4px}
+.hero-cost .l .big small{font-size:18px;font-weight:700;color:#cfe0ff}
+.hero-cost .l .cap{font-size:12.5px;color:#cfe0ff;margin-top:6px}
+.hero-cost .r{display:flex;gap:14px;text-align:right}
+.hero-cost .r .mini .v{font-size:20px;font-weight:800} .hero-cost .r .mini .t{font-size:10.5px;color:#bcd1ff;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+
+/* botões */
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--linha-d);background:var(--card);
+  color:var(--txt);padding:8px 14px;border-radius:9px;font-weight:700;font-size:13px;cursor:pointer;transition:.13s}
+.btn svg{width:15px;height:15px}
+.btn:hover{border-color:var(--azul);color:var(--azul)}
+.btn.pri{background:var(--azul);border-color:var(--azul);color:#fff}
+.btn.pri:hover{background:var(--azul-d);color:#fff}
+.btn.gr{background:var(--verde);border-color:var(--verde);color:#fff} .btn.gr:hover{filter:brightness(.93)}
+.btn.gho{background:transparent;border-color:transparent;color:var(--txt-mut)} .btn.gho:hover{background:var(--bg);color:var(--azul)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.dgr{color:var(--vermelho);border-color:transparent}.btn.dgr:hover{background:#fdeceb;border-color:#f3c6c2}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* tabela */
+.tbl-wrap{overflow:auto;border-radius:var(--raio)}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.tbl th{background:#f4f6fb;text-align:left;padding:9px 12px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--txt-mut);font-weight:800;border-bottom:1px solid var(--linha);white-space:nowrap;position:sticky;top:0}
+table.tbl td{padding:9px 12px;border-bottom:1px solid var(--linha);vertical-align:middle}
+table.tbl tbody tr:hover{background:#f8fafd}
+table.tbl td.r,table.tbl th.r{text-align:right}
+table.tbl tr.vago{color:var(--txt-fraco)}
+table.tbl tr.vago td .nome{font-style:italic}
+.tfoot td{font-weight:800;background:#f4f6fb;border-top:2px solid var(--linha-d)}
+
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.badge.box{background:#e8eefc;color:var(--azul)} .badge.banca{background:#e6f8ee;color:#0c7d2a}
+.badge.ok{background:#e6f8ee;color:#0c7d2a} .badge.vago{background:#fff4d6;color:#9a6b00}
+.badge.pmt{background:#e8eefc;color:var(--azul)} .badge.gest{background:#e6f8ee;color:#0c7d2a} .badge.misto{background:#fff4d6;color:#9a6b00}
+
+/* form */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.field label{font-size:11.5px;font-weight:700;color:var(--txt-mut);letter-spacing:.02em}
+.field input,.field select,.field textarea{border:1px solid var(--linha-d);border-radius:8px;padding:8px 11px;font-size:13.5px;
+  font-family:inherit;background:#fff;color:var(--txt);width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--ciano);outline-offset:0;border-color:var(--ciano)}
+.field .hint{font-size:11px;color:var(--txt-fraco)}
+.row{display:grid;gap:14px}
+.row.c2{grid-template-columns:1fr 1fr}.row.c3{grid-template-columns:1fr 1fr 1fr}.row.c4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.row.c2,.row.c3,.row.c4{grid-template-columns:1fr}}
+
+input.cell{border:1px solid transparent;background:transparent;border-radius:6px;padding:6px 8px;font-size:13px;width:100%;font-family:inherit;color:var(--txt)}
+input.cell:hover{border-color:var(--linha)} input.cell:focus{outline:0;border-color:var(--ciano);background:#fff}
+input.cell.r{text-align:right}
+select.cell{border:1px solid var(--linha);border-radius:6px;padding:5px 6px;font-size:12.5px;font-family:inherit;background:#fff}
+
+/* tabs */
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:10px;border:1px solid var(--linha)}
+.tab{border:0;background:transparent;padding:7px 15px;border-radius:7px;font-weight:700;font-size:13px;color:var(--txt-mut);cursor:pointer}
+.tab.active{background:#fff;color:var(--azul);box-shadow:var(--sombra-s)}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(15,25,55,.55);display:flex;align-items:flex-start;justify-content:center;
+  padding:40px 16px;z-index:100;overflow:auto}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:620px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);animation:pop .18s ease}
+.modal.lg{max-width:880px}
+@keyframes pop{from{transform:translateY(8px) scale(.99);opacity:0}to{transform:none;opacity:1}}
+.modal-h{padding:18px 22px;border-bottom:1px solid var(--linha);display:flex;justify-content:space-between;align-items:center}
+.modal-h h3{font-size:16px}
+.modal-b{padding:22px;max-height:65vh;overflow:auto}
+.modal-f{padding:14px 22px;border-top:1px solid var(--linha);display:flex;justify-content:flex-end;gap:10px;background:#fafbfd;border-radius:0 0 16px 16px}
+.x{border:0;background:transparent;font-size:22px;color:var(--txt-fraco);cursor:pointer;line-height:1;padding:2px 6px;border-radius:6px}
+.x:hover{background:var(--bg);color:var(--tinta)}
+
+/* misc */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.toolbar .sp{flex:1}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--linha-d);background:#fff;border-radius:9px;padding:7px 12px;min-width:230px}
+.search input{border:0;outline:0;font-family:inherit;font-size:13.5px;width:100%;background:transparent}
+.search svg{width:15px;height:15px;color:var(--txt-fraco)}
+.note{background:#f0f5ff;border:1px solid #d3e0fb;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#2c4a8a;display:flex;gap:10px}
+.note.warn{background:#fff8e8;border-color:#f3e0a8;color:#7a5a00}
+.note svg{width:17px;height:17px;flex:none;margin-top:1px}
+.empty{text-align:center;padding:48px 20px;color:var(--txt-fraco)}
+.empty svg{width:38px;height:38px;opacity:.4;margin-bottom:10px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--tinta);color:#fff;
+  padding:11px 20px;border-radius:10px;font-weight:600;font-size:13.5px;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.3);
+  display:flex;align-items:center;gap:9px;animation:up .25s ease}
+.toast.ok{background:var(--verde)} .toast.err{background:var(--vermelho)}
+@keyframes up{from{transform:translate(-50%,12px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.split-bar{height:12px;border-radius:999px;overflow:hidden;display:flex;background:var(--linha);margin-top:6px}
+.split-bar .pmt{background:var(--azul)} .split-bar .gest{background:var(--verde)}
+.legend{display:flex;gap:16px;margin-top:8px;font-size:12px;color:var(--txt-mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.muted{color:var(--txt-mut)} .small{font-size:12px} .b{font-weight:700} .center{text-align:center}
+.tag-cenario{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--linha-d);
+  border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;color:var(--txt-mut)}
+.tag-cenario.active{background:var(--azul);color:#fff;border-color:var(--azul)}
+@media(max-width:860px){.app{grid-template-columns:1fr}.side{position:fixed;left:-260px;z-index:50;transition:.2s}.side.open{left:0}
+  .menu-btn{display:inline-flex!important}.hero-cost{flex-direction:column;align-items:flex-start}.hero-cost .r{text-align:left}}
+.menu-btn{display:none}
+
+/* ===== IA / Mapa / Planta ===== */
+.leaflet-container{font-family:inherit}
+.leaflet-pane,.leaflet-top,.leaflet-bottom{z-index:1!important}
+.dropzone{border:1.5px dashed var(--linha-d);border-radius:12px;padding:22px;text-align:center;cursor:pointer;background:#fafbfd;transition:.15s}
+.dropzone:hover{border-color:var(--ciano);background:#f3f9ff}
+.dropzone.has{border-style:solid;border-color:var(--verde);background:#f3fbf5}
+.dropzone svg{width:30px;height:30px;color:var(--azul);opacity:.6;margin-bottom:6px}
+.dropzone .ttl{font-weight:700;font-size:14px}
+.dropzone .sub{font-size:12px;color:var(--txt-fraco);margin-top:3px}
+.planta-prev{border:1px solid var(--linha);border-radius:10px;overflow:hidden;background:#f4f6fb;margin-top:10px}
+.planta-prev img{width:100%;display:block;max-height:280px;object-fit:contain;background:#fff}
+.spin{width:18px;height:18px;border:2.5px solid #cfe0ff;border-top-color:var(--azul);border-radius:50%;display:inline-block;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ia-status{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:#f0f5ff;border:1px solid #d3e0fb;color:#2c4a8a;font-size:13px;font-weight:600;margin-top:12px}
+.ia-bar{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(120deg,var(--azul),var(--azul-l));color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.04em}
+.ia-bar svg{width:13px;height:13px}
+.geo-coords{font-size:12px;color:var(--txt-mut);font-variant-numeric:tabular-nums;margin-top:4px}
+.map-mini{height:260px;border-radius:10px;border:1px solid var(--linha-d);overflow:hidden;margin:4px 0 8px}
+
+/* correção: ícones dentro de títulos de seção em tamanho compatível */
+.section-title{display:flex;align-items:center;gap:6px}
+.section-title svg{width:15px;height:15px;flex:none}
+.modal-b svg{max-height:22px}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="crest">
+        <div class="mark">SD</div>
+        <div>
+          <div class="eyebrow">Prefeitura de Teresina</div>
+          <div class="nome">Gestão de Mercados</div>
+          <div class="sub">SDU Sul · Comodatos</div>
+        </div>
+      </div>
+    </div>
+    <nav id="side-nav"></nav>
+    <div class="side-foot">Sistema de custeio de comodato<br><b>Jarvis</b> · v1.0</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="ctx">
+        <button class="btn gho menu-btn" id="menu-btn">☰</button>
+        <div>
+          <div class="crumb" id="crumb"></div>
+          <h1 id="page-title">Painel</h1>
+        </div>
+      </div>
+      <div class="mkt-pill">
+        <span class="tag">Mercado</span>
+        <select id="mkt-select"></select>
+      </div>
+    </header>
+    <main class="view" id="view"></main>
+  </div>
+</div>
+<div id="modal-root"></div>
+<script>
+/* ============================================================
+   Sistema de Gestão de Mercados Públicos — SDU Sul / PMT
+   Cálculo de custo de comodato · Contratos · Relatórios
+   ============================================================ */
+"use strict";
+
+/* ---------- Helpers ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const uid = ()=>Math.random().toString(36).slice(2,9);
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = v => { const n = parseFloat(String(v??"").replace(/\./g,m=>m).replace(",",".")); return isNaN(n)?0:n; };
+const BRL = n => (n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const N2 = n => (n||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const PCT = n => (n*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
+const todayISO = ()=> new Date().toISOString().slice(0,10);
+const fmtData = iso => { if(!iso) return "____ de __________ de ____"; const [y,m,d]=iso.split("-");
+  const M=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  return `${d} de ${M[+m-1]} de ${y}`; };
+
+function toast(msg,kind=""){ const t=document.createElement("div"); t.className="toast "+kind;
+  t.innerHTML=(kind==="ok"?ICON.check:kind==="err"?ICON.alert:ICON.info)+`<span>${esc(msg)}</span>`;
+  document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+
+const ICON={
+  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9zM4 9a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/></svg>',
+  calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="9" y2="11"/><line x1="12" y1="11" x2="13" y2="11"/><line x1="16" y1="11" x2="16" y2="16"/><line x1="8" y1="15" x2="9" y2="15"/><line x1="12" y1="15" x2="13" y2="15"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.5"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11"/></svg>',
+  doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>',
+  report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 18v-3M12 18v-6M16 18v-4"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h1.5a1.5 1.5 0 0 0 0-3H9v5M15.5 12H14v5M14 14.5h1.2"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+  layers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+  ia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+  image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  cog:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+};
+
+/* ---------- Dados-semente (Mercado do Renascença II) ---------- */
+const ESPACOS_SEED = [{"tipo":"Box","numero":1,"nome":"EDILSON RIBEIRO LIMA","rg":"768462","cpf":"446.707.293-49","atividade":"CHAVEIRO","fantasia":"CHAVEIRO MULTI CHAVES","calcArea":"1.63 m x 2.55 m","area":4.14},{"tipo":"Box","numero":2,"nome":"MARIA ONITA DE MAGALHÃES PEREIRA","rg":"","cpf":"395.104.843-34","atividade":"VARIEDADES","fantasia":"ANTONIO ACESSÓRIOS","calcArea":"3.40 m x 3.70 m","area":12.58},{"tipo":"Box","numero":3,"nome":"POLIANA DUARTE DA SILVA","rg":"167725 9","cpf":"959.424.083-00","atividade":"VARIEDADES","fantasia":"POLIANA VARIEDADES","calcArea":"3.40 m x 3.78 m","area":12.85},{"tipo":"Box","numero":4,"nome":"MARIA JOSÉ P. DA SILVA","rg":"457227","cpf":"227.057.402-87","atividade":"VARIEDADES","fantasia":"SANTA LUZIA VARIEDADES","calcArea":"3.40 m x 3.70 m","area":12.58},{"tipo":"Box","numero":5,"nome":"MARIA DE JESUS DA CRUZ LIMA","rg":"837899","cpf":"027.956.253-50","atividade":"VARIEDADES","fantasia":"MJ. VARIEDADES","calcArea":"A1: 2.80m x 3.71m A2: 0,60m x 0.76m","area":10.84},{"tipo":"Box","numero":6,"nome":"MARIA APARECIDA TOTE DE MORAIS","rg":"824408","cpf":"290.643.503-10","atividade":"SALÃO DE BELEZA","fantasia":"APARECIDA STUDIO HAIR","calcArea":"2,80 m x 3,00 m","area":8.4},{"tipo":"Box","numero":7,"nome":"IVANILDO POTY SOUSA","rg":"1815141","cpf":"842.530.023-15","atividade":"SALÃO DE BELEZA","fantasia":"POTY CABELOS","calcArea":"2,80 m x 3.00 m","area":8.4},{"tipo":"Box","numero":8,"nome":"FELIZARDO VIRIATO","rg":"420028","cpf":"129.988.853-49","atividade":"REFEIÇÃO E BEBIDAS","fantasia":"BAR DO PAPITO","calcArea":"2,80 m x 3.00 m","area":8.4},{"tipo":"Box","numero":9,"nome":"MARIA LEDA DE LIMA","rg":"970409","cpf":"498.151.303-82","atividade":"REFEIÇÃO E BEBIDAS","fantasia":"BAR E LANCHONETE FRUTOS DA TERRA","calcArea":"2.80 m x 3.00 m","area":8.4},{"tipo":"Box","numero":10,"nome":"RAIMUNDO N. BEZERRA","rg":"768796","cpf":"394-339-433-68","atividade":"REFEIÇÃO E BEBIDAS","fantasia":"NONATO'S BAR","calcArea":"2,80 m x 3,00 m","area":8.4},{"tipo":"Box","numero":11,"nome":"MARIA DE DEUS VELOSO MONTEIRO","rg":"769629","cpf":"340.480.623-72","atividade":"REFEIÇÃO E BEBIDAS","fantasia":"BAR DO COELHO","calcArea":"2,80 m x 3,00 m","area":8.4},{"tipo":"Box","numero":12,"nome":"TALISSON ALVES DA SILVA","rg":"","cpf":"068.360.873-86","atividade":"REFEIÇÃO E BEBIDAS","fantasia":"SEVEN LANCHES","calcArea":"2,80 m x 3.00 m","area":8.4},{"tipo":"Box","numero":13,"nome":"MARIA DO SOCORRO COSTA DOS SANTOS","rg":"462986","cpf":"566.033.633-72","atividade":"SORVETERIA","fantasia":"SORVETERIA PRIMO","calcArea":"2.80 m x 3.80 m","area":10.64},{"tipo":"Box","numero":14,"nome":"BENEDITA LUSTOSA SOBREIRA FREITAS","rg":"452750","cpf":"453.611.183-20","atividade":"VARIEDADES","fantasia":"BENÉ VARIEDADES","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":15,"nome":"ARLENE LOPES SILVA","rg":"2207231","cpf":"001.156.643-43","atividade":"VARIEDADES","fantasia":"ARLENE VARIEDADES","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":16,"nome":"TERESA MENDES DO NASCIMENTO OLIVEIRA","rg":"1188376","cpf":"566.272.973-53","atividade":"VARIEDADES","fantasia":"TERESINHA DAS REDES","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":17,"nome":"CARLOS ALAN DE VASCONCELO MONTEIRO","rg":"","cpf":"497.000.813-20","atividade":"VARIEDADES","fantasia":"MERCANTIL ALAN","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":18,"nome":"ELIETE RIBEIRO DA SILVA","rg":"847962","cpf":"394.310.453-20","atividade":"VARIEDADES","fantasia":"ELIETE PRESENTES E VARIEDADES","calcArea":"2.35 m x 7,80 m","area":18.33},{"tipo":"Box","numero":19,"nome":"FRANCISCO DOS SANTOS COSTA","rg":"","cpf":"323-939-462-68","atividade":"VARIEDADES","fantasia":"SANTOS VARIEDADES","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":20,"nome":"FLORINDA ALMEIDA LOPES","rg":"848890","cpf":"342.180.173-87","atividade":"VARIEDADES","fantasia":"FLORINDA FASHION","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":21,"nome":"JOÃO ELIAS DA COSTA","rg":"847045","cpf":"337.265-313-00","atividade":"VARIEDADES","fantasia":"S.O.S. DAS PANELAS \"O BATISTA\"","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":22,"nome":"VAGO","rg":"","cpf":"","atividade":"","fantasia":"","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":23,"nome":"ANTONIA PEREIRA MORAIS","rg":"1977343","cpf":"000.096.683-57","atividade":"VARIEDADES","fantasia":"ARTESÃ VARIEDADES","calcArea":"2.35 m x 7.80 m","area":18.33},{"tipo":"Box","numero":24,"nome":"FRANCISCO JOSÉ PEREIRA DE ARAUJO","rg":"88886885","cpf":"240.240.741-72","atividade":"LANCHONETE","fantasia":"PRIMO LANCHONETE","calcArea":"2.35 m x 5.15 m","area":12.1},{"tipo":"Box","numero":25,"nome":"MARIA JOSE DA SILVA","rg":"693689","cpf":"394.893-373-15","atividade":"LANCHONETE","fantasia":"LANCHONETE \"CANTINHO DA DUDU\"","calcArea":"2.35 m x 5.15 m","area":12.1},{"tipo":"Box","numero":26,"nome":"JOÃO PEDRO PEREIRA DA SILVA","rg":"424889","cpf":"185.811.963-49","atividade":"VARIEDADES","fantasia":"J.P. VARIEDADES","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":27,"nome":"MARIA DE LOURDES SILVA CARDOSO","rg":"728895","cpf":"386.520.133-49","atividade":"VARIEDADES","fantasia":"M.L. VARIEDADES","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":28,"nome":"FRANCISCO DAS CHAGAS DOS SANTOS","rg":"933919","cpf":"343.094.033-87","atividade":"VARIEDADES","fantasia":"KIM GOMES OFICINA","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":29,"nome":"MARIA DO SOCORRO SOARES","rg":"843550","cpf":"577.442.703-04","atividade":"VARIEDADES","fantasia":"M.S. VARIEDADES","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":30,"nome":"EDVALDO RIBEIRO DA SILVA","rg":"419977","cpf":"396.454.363-20","atividade":"MERCADINHO","fantasia":"MERCANTIL EDVALDO","calcArea":"2.75 m x 10.45 m","area":28.74},{"tipo":"Box","numero":31,"nome":"MARIA JOVITA DE ARAUJO","rg":"819949","cpf":"444.250.313-34","atividade":"LANCHONETE","fantasia":"LANCHONETE E PASTELARIA LANCHE BEM","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":32,"nome":"ANTONIO FRANCISCO SOARES DA SILVA","rg":"1833135","cpf":"768.804.192-91","atividade":"VARIEDADES","fantasia":"A.F. VARIEDADES EM GERAL","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":33,"nome":"MARIA GORETE MENEZES FERREIRA","rg":"1254986","cpf":"517.499-553-34","atividade":"VARIEDADES","fantasia":"GORETE CONFECÇÕES","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":34,"nome":"MARIA ELIZETE DA COSTA ARAÚJO","rg":"404218","cpf":"217.780.273-34","atividade":"VARIEDADES","fantasia":"ELIZETE VARIEDADES","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":35,"nome":"SANDRA MARIA DE ARAÚJO","rg":"2361608","cpf":"012.748.323-30","atividade":"VARIEDADES","fantasia":"SANDRA VARIEDADES","calcArea":"2.35 m x 2,50 m","area":5.88},{"tipo":"Box","numero":36,"nome":"MANOEL DA SILVA NETO","rg":"231085","cpf":"182.041.123-00","atividade":"VARIEDADES","fantasia":"F. ROUPAS E CONSERTOS","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":37,"nome":"MARIA DA PAIXÃO RODRIGUES DE CARVALHO","rg":"521624","cpf":"905.460.083-72","atividade":"VARIEDADES","fantasia":"MARIA VARIEDADES","calcArea":"2.35 m x 2,50 m","area":5.88},{"tipo":"Box","numero":38,"nome":"MARIA DA ANUNCIAÇÃO ALVES PEREIRA","rg":"767104","cpf":"343.038.553-91","atividade":"FRUTARIA","fantasia":"FRUTARIA DA LUCI","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":39,"nome":"MARIA RELZA DA SILVA DE ALENCAR","rg":"981008","cpf":"352-379.023-91","atividade":"FRUTARIA","fantasia":"RELZA HORTIFRUTI","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":40,"nome":"OZIEL FRANKLIN BARBOSA DOS SANTOS","rg":"2341254","cpf":"015.857.943-76","atividade":"FRUTARIA","fantasia":"FRUTARIA DO OZIEL","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":41,"nome":"VAGO","rg":"","cpf":"","atividade":"","fantasia":"","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":42,"nome":"ANTÔNIO FRANCISCO ALVES DA SILVA","rg":"196135020010","cpf":"143.376.513-21","atividade":"PEIXARIA","fantasia":"A.F PEIXARIA","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":43,"nome":"MARIA DE FÁTIMA FRAZÃO","rg":"1414695","cpf":"794.663.543-55","atividade":"PEIXARIA","fantasia":"PEIXARIA IRMÃ FÁTIMA","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":44,"nome":"FRANCISCO JEFFERSON DE ALENCAR","rg":"","cpf":"072.122.313-39","atividade":"PEIXARIA","fantasia":"FRIOS DO SHOW","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":45,"nome":"EDMILSON DA SILVA MARQUES","rg":"820853","cpf":"479.275.693-68","atividade":"PANELADA","fantasia":"FRIGORIFICO CUIU DA PANELADA","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":46,"nome":"CRISTIANO ROBERTY PEREIRA DOS SANTOS","rg":"1502090","cpf":"793.123303-49","atividade":"PANELADA","fantasia":"FRIGORIFICO \"O LOURÃO\"","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":47,"nome":"GABRIEL VICTOR SILVA DE LYRA","rg":"","cpf":"079.627.733-83","atividade":"PANELADA","fantasia":"TOINHO DA PANELADA","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":48,"nome":"VAGO","rg":"","cpf":"","atividade":"","fantasia":"","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":49,"nome":"FABIANA DE MOURA SOUSA","rg":"2354878","cpf":"033.077.093-48","atividade":"FRANGO","fantasia":"FRANGO GOSTOSO","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":50,"nome":"DAMIANA LIMA DA SILVA","rg":"","cpf":"517.536.423-53","atividade":"FRANGO","fantasia":"FRIGOFRANGO","calcArea":"2.35 m x 2,50 m","area":5.88},{"tipo":"Box","numero":51,"nome":"ARLINDO MOREIRA DA SILVA","rg":"2504400","cpf":"008.938.293-58","atividade":"CARNES","fantasia":"ARLINDO DA CARNE","calcArea":"2.35 m x 2.50 m","area":5.88},{"tipo":"Box","numero":52,"nome":"REJANE MENDES M. FREITAS","rg":"2361272","cpf":"014.313173-73","atividade":"FRIGORÍFICO","fantasia":"REJANE DO FRIGORÍFICO","calcArea":"2.35 m x 5.15 m","area":12.1},{"tipo":"Box","numero":53,"nome":"MARIA DA CRUZ M. LIMA","rg":"1708567","cpf":"858.349.203-49","atividade":"FRIGORÍFICO","fantasia":"FRIGORÍFICO SÃO PEDRO","calcArea":"2.35 m x 5.15 m","area":12.1},{"tipo":"Box","numero":54,"nome":"RAIMUNDO NONATO M. CARNEIRO","rg":"1275180","cpf":"916.825.173-49","atividade":"FRIGORÍFICO","fantasia":"FRIGOBOI","calcArea":"2.35 m x 5.15 m","area":12.1},{"tipo":"Box","numero":55,"nome":"FRANCISCO ALVES DOS SANTOS","rg":"365214","cpf":"145.107-313-53","atividade":"VARIEDADES","fantasia":"F.A. CONSTRUÇÃO","calcArea":"A1: 5.04m x 3,40m A2: 2,79m x 2,50m","area":24.11},{"tipo":"Box","numero":56,"nome":"RAIMUNDO GALDINO RODRIGUES","rg":"713520","cpf":"459.452.023-20","atividade":"VARIEDADES","fantasia":"GALDINO VARIEDADES","calcArea":"3.40 m x 3.70 m","area":12.58},{"tipo":"Box","numero":57,"nome":"ELIS REGINA MARTINS DA COSTA","rg":"1413388","cpf":"735-537-433-87","atividade":"VARIEDADES","fantasia":"ELIS VARIEDADES","calcArea":"3.40 m x 3.70 m","area":12.58},{"tipo":"Box","numero":58,"nome":"RAIMUNDO NONATO ARAÚJO","rg":"1920621","cpf":"498.617.863-68","atividade":"RELOJOEIRO","fantasia":"R.N. RELÓGIOS","calcArea":"1.63 m x 2.55 m","area":4.14},{"tipo":"Box","numero":59,"nome":"VAGO","rg":"","cpf":"","atividade":"","fantasia":"","calcArea":"1.63 m x 2.55 m","area":4.14},{"tipo":"Box","numero":60,"nome":"PEDRO MOREIRA E SILVA","rg":"","cpf":"185.811.963-99","atividade":"MERCADINHO","fantasia":"MERCADINHO PEDRO MOREIRA","calcArea":"3.55 m x 10.45 m","area":37.1},{"tipo":"Banca","numero":1,"nome":"MARIA HELENA DOS SANTOS LIMA","rg":"1002700","cpf":"831.645-373-87","atividade":"TEMPEROS","fantasia":"TEMPERO DA HELENA","calcArea":"0,80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":2,"nome":"MARIA DIVINA FREITAS REGO","rg":"1117112","cpf":"406.193.113-04","atividade":"TEMPEROS","fantasia":"TEMPERO DA DIVINA","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":3,"nome":"CARMELITA RIBEIRO DE SOUSA","rg":"999553","cpf":"897-974-933-34","atividade":"VERDURAS","fantasia":"HORTIFRUTI CARMELITA","calcArea":"0.80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":4,"nome":"CREUSA MARIA DA CONCEIÇÃO","rg":"795467","cpf":"008.762.573-33","atividade":"VERDURAS","fantasia":"HORTIFRUTI CREUSA","calcArea":"0.80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":5,"nome":"MARIA ANTÔNIA GOMES DA SILVA","rg":"1170201","cpf":"924.289.593-87","atividade":"VERDURAS","fantasia":"HORTIFRUTI MARIA ANTONIA","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":6,"nome":"ADÃO OLIVEIRA DA SILVA","rg":"2915091","cpf":"045-774-783-82","atividade":"VERDURAS","fantasia":"HORTIFRUTI ADÃO","calcArea":"0.80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":7,"nome":"TEREZA DA SILVA MACIEL SANTOS","rg":"4834417","cpf":"019.318.433-84","atividade":"VERDURAS","fantasia":"HORTIFRUTI TEREZA","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":8,"nome":"ANTONIO DOMINGOS DE ARAUJO","rg":"715948","cpf":"338.369.653-72","atividade":"VERDURAS","fantasia":"HORTIFRUTI ΑΝΤΟΝΙΟ","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":9,"nome":"ANTONIA CARMEM DE JESUS SANTOS","rg":"1108607","cpf":"655.362.653-42","atividade":"VERDURAS","fantasia":"HORTIFRUTI CARMEM","calcArea":"0.80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":10,"nome":"FLORENCIA CORREIA MACHADO","rg":"2212122","cpf":"959.405.023-34","atividade":"FRANGO","fantasia":"FRANGO BOM","calcArea":"0,80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":11,"nome":"MARIA ELIETE DA COSTA AZEVEDO","rg":"2272509","cpf":"005.552.673-00","atividade":"FRANGO","fantasia":"FRANGO DA ELIETE","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":12,"nome":"JÉSSICA DOS SANTOS AMARO","rg":"3107865","cpf":"057-489-593-05","atividade":"FRANGO","fantasia":"FRANGO DA MIÚDA","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":13,"nome":"JOSÉ EDIVALDO RAIMUNDO DA CRUZ","rg":"","cpf":"600.205.303-40","atividade":"FRANGO","fantasia":"FRANGO DO DIA","calcArea":"0.80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":14,"nome":"MARIA DE LOURDES DOS SANTOS","rg":"467923","cpf":"446.190.493-87","atividade":"FRANGO","fantasia":"LOURDES DO FRANGO","calcArea":"0,80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":15,"nome":"DIEGO DOS SANTOS AZEVEDO","rg":"3450826","cpf":"068.37.5853-55","atividade":"CARNES","fantasia":"DIEGO DA CARNE","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":16,"nome":"DIOGO DOS SANTOS AZEVEDO","rg":"3779975","cpf":"068.819.113-43","atividade":"CARNES","fantasia":"\"O GRANDÃO DA CARNE\"","calcArea":"0.80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":17,"nome":"DENIS ARAUJO PINHEIRO","rg":"3845757320","cpf":"915.220.563-00","atividade":"CARNES","fantasia":"DENIS DA CARNE","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":18,"nome":"MARIA DE LOURDES DA COSTA ALVES","rg":"1004572","cpf":"832.246.373-15","atividade":"CARNES","fantasia":"LOURDES DA CARNE","calcArea":"0,80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":19,"nome":"FLÁVIA DA COSTA ALVES DE SOUSA","rg":"","cpf":"022. 289.533-00","atividade":"CARNES","fantasia":"WILSON DA CARNE","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":20,"nome":"MARIA ELIZANGELA DA COSTA","rg":"1999358","cpf":"022. 257-473-93","atividade":"CARNES","fantasia":"ELIZANGELA DA CARNE","calcArea":"0,80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":21,"nome":"ANTONIA GOUVEIA COSTA","rg":"728240","cpf":"779.992.823-91","atividade":"CARNES","fantasia":"ANTONIA DA CARNE","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":22,"nome":"IRISVANIERY SOARES COSTA","rg":"2772557","cpf":"036.708.833-98","atividade":"CARNES","fantasia":"IRISVANIERY DA CARNE","calcArea":"0,80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":23,"nome":"JUSCELINO BASILIO DE SOUSA","rg":"592409","cpf":"439.480.303-91","atividade":"CARNES","fantasia":"JUSCELINO DA CARNE","calcArea":"0,80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":24,"nome":"JOSÉ BATISTA DO REGO","rg":"1298534","cpf":"173.814.522-00","atividade":"CARNES","fantasia":"ZE DA CARNE","calcArea":"0.80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":25,"nome":"FRANCISCO JOSÉ CARDOSO","rg":"525711","cpf":"535.170.243-68","atividade":"CARNES","fantasia":"FJ DA CARNE","calcArea":"0,80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":26,"nome":"SECUNDO LOPES AMARO","rg":"635558","cpf":"132.106.808-50","atividade":"CARNES","fantasia":"SECUNDO DA CARNE","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":27,"nome":"MARIA DE JESUS GOMES DA SILVA","rg":"671936","cpf":"339-970-473-91","atividade":"CARNES","fantasia":"JESUS DA CARNE","calcArea":"0.80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":28,"nome":"CECÍLIA ARCANJO DE ARAUJO BRITO","rg":"1040051","cpf":"395.112.943-34","atividade":"PANELADA","fantasia":"PANELADA \"O NEGÃO\"","calcArea":"0.80 m x 1,20 m","area":0.96},{"tipo":"Banca","numero":29,"nome":"GILSON ALVES DA SILVA","rg":"671935","cpf":"490.033-483-93","atividade":"PANELADA","fantasia":"GILSON DA PANELADA","calcArea":"0,80 m x 1.20 m","area":0.96},{"tipo":"Banca","numero":30,"nome":"VAGO","rg":"","cpf":"","atividade":"","fantasia":"","calcArea":"0,80 m x 1.20 m","area":0.96}];
+
+function despesa(descricao,quant,valorUnit,encTipo,encVal,resp,pmtOverride){
+  return {id:uid(),descricao,quant,valorUnit,encTipo,encVal:encVal||0,resp,pmtOverride:pmtOverride??0};
+}
+// encTipo: 'pct' (encVal=fração, ex .9) | 'fixo' (encVal=R$) | 'nenhum'
+// resp: 'PMT' | 'GESTORA' | 'MISTO' (usa pmtOverride como parte do município sobre o TOTAL da linha)
+
+function cenarioPMT(){ return {id:uid(),nome:"Proposta PMT",descricao:"Cenário base — rateio item a item conforme planilha PMT.",despesas:[
+  despesa("Serviços de limpeza",2,1518,"pct",.9,"PMT"),
+  despesa("Administrativo",2,1659,"fixo",2120,"MISTO",2018),
+  despesa("Segurança",4,1750,"nenhum",0,"PMT"),
+  despesa("Agente de portaria",2,1518,"pct",.9,"PMT"),
+  despesa("Água",1,1500,"nenhum",0,"GESTORA"),
+  despesa("Luz",1,2000,"nenhum",0,"GESTORA"),
+  despesa("Manutenção",1,2500,"nenhum",0,"GESTORA"),
+  despesa("Investimentos",1,3000,"nenhum",0,"GESTORA"),
+  despesa("Material de limpeza",1,2500,"nenhum",0,"GESTORA"),
+]}; }
+function cenarioContra(){ return {id:uid(),nome:"Contraproposta",descricao:"Ajuste para participação de 60% do Município.",despesas:[
+  despesa("Serviços de limpeza",2,1621,"pct",.9,"PMT"),
+  despesa("Administrativo",2,1659,"fixo",2120,"MISTO",2018),
+  despesa("Segurança",4,1750,"nenhum",0,"PMT"),
+  despesa("Agente de portaria",2,1621,"pct",.9,"PMT"),
+  despesa("Água",1,1500,"nenhum",0,"PMT"),
+  despesa("Luz",1,2000,"nenhum",0,"GESTORA"),
+  despesa("Manutenção",1,1092.42,"nenhum",0,"PMT"),
+  despesa("Investimentos",1,4407.58,"nenhum",0,"GESTORA"),
+  despesa("Material de limpeza",1,2500,"nenhum",0,"GESTORA"),
+]}; }
+function cenarioGestao(){ return {id:uid(),nome:"Gestão (60/40)",descricao:"Cenário de gestão com município arcando 60%.",despesas:[
+  despesa("Serviços de limpeza",2,1518,"pct",.9,"PMT"),
+  despesa("Administrativo",2,1659,"fixo",2120,"MISTO",2018),
+  despesa("Segurança",4,1750,"nenhum",0,"PMT"),
+  despesa("Agente de portaria",2,1518,"pct",.9,"PMT"),
+  despesa("Água",1,1500,"nenhum",0,"PMT"),
+  despesa("Luz",1,2000,"nenhum",0,"GESTORA"),
+  despesa("Manutenção",1,1358.568,"nenhum",0,"PMT"),
+  despesa("Investimentos",1,4141.432,"nenhum",0,"GESTORA"),
+  despesa("Material de limpeza",1,2500,"nenhum",0,"GESTORA"),
+]}; }
+
+function mercadoSeed(){
+  const cPMT=cenarioPMT();
+  return {
+    id:uid(), nome:"Mercado do Renascença II", zona:"Sudeste",
+    endereco:"Zona Sudeste de Teresina - PI",
+    comodante:{
+      razao:"INPI - Instituto de Negócios do Piauí",
+      cnpj:"10.878.186/0001-30",
+      endereco:"Rua Desembargador Freitas, 990, 1º andar, Teresina - PI",
+      decreto:"Decreto nº 9.440, de 23 de junho de 2009",
+      presidente:"Gustavo Cromwell de Carvalho Pacífico",
+      presidenteCPF:"553.159.503-44",
+      presidenteQualif:"brasileiro, casado, servidor público",
+    },
+    areaPadrao:5.88, pctPontualidade:.10, carenciaDias:90, diaVencimento:5,
+    dataPrimeiroVenc:"2025-05-05", sdu:"SDU Sudeste",
+    cenarioAtivoId:cPMT.id, cenarioAprovadoId:cPMT.id,
+    geo:{lat:null,lng:null,zoom:13,endereco:"",mapaImg:""}, planta:{img:"",nome:""},
+    cenarios:[cPMT, cenarioContra(), cenarioGestao()],
+    espacos: ESPACOS_SEED.map(e=>({id:uid(),...e,contratoNumero:"",dataAssinatura:""})),
+  };
+}
+
+/* ---------- Estado + persistência (banco local IndexedDB) ---------- */
+const LSKEY="sgm_pmt_v1";
+const DB_NAME="sgm_pmt_db", STORE="kv";
+let STATE=null, mem=null, _saveTimer=null, PERSIST_OK=false;
+
+function idbOpen(){ return new Promise((res,rej)=>{ if(!window.indexedDB) return rej(new Error("sem indexedDB"));
+  let r; try{ r=indexedDB.open(DB_NAME,1); }catch(e){ return rej(e); }
+  r.onupgradeneeded=()=>{ try{ r.result.createObjectStore(STORE); }catch(e){} };
+  r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error||new Error("idb erro")); }); }
+function idbSet(k,v){ return idbOpen().then(db=>new Promise((res,rej)=>{ const tx=db.transaction(STORE,"readwrite");
+  tx.objectStore(STORE).put(v,k); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(tx.error); })); }
+function idbGet(k){ return idbOpen().then(db=>new Promise((res,rej)=>{ const tx=db.transaction(STORE,"readonly");
+  const rq=tx.objectStore(STORE).get(k); rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error); })); }
+
+function _seed(){ const s={ mercadoAtivoId:null, mercados:[mercadoSeed()], contratoSeq:30, config:{apiKey:""} }; s.mercadoAtivoId=s.mercados[0].id; return s; }
+function _migrar(){
+  if(!STATE.config) STATE.config={apiKey:""};
+  STATE.mercados.forEach(m=>{ if(!m.cenarioAprovadoId) m.cenarioAprovadoId=m.cenarioAtivoId||(m.cenarios[0]&&m.cenarios[0].id);
+    if(!m.geo) m.geo={lat:null,lng:null,zoom:13,endereco:"",mapaImg:""}; if(!m.planta) m.planta={img:"",nome:""}; });
+}
+async function load(){
+  let s=null;
+  try{ s=await idbGet(LSKEY); if(s) PERSIST_OK=true; }catch(e){}
+  if(!s){ try{ const raw=localStorage.getItem(LSKEY); if(raw){ s=JSON.parse(raw); } }catch(e){} }
+  if(!s && mem) s=mem;
+  STATE = s || _seed();
+  _migrar(); mem=STATE;
+  // valida se o banco aceita gravação (persistência real)
+  try{ await idbSet("_probe",1); PERSIST_OK=true; }catch(e){ PERSIST_OK=false; }
+}
+function save(){
+  mem=STATE;
+  try{ localStorage.setItem(LSKEY,JSON.stringify(STATE)); }catch(e){}
+  if(_saveTimer) clearTimeout(_saveTimer);
+  _saveTimer=setTimeout(()=>{ idbSet(LSKEY,STATE).then(()=>{PERSIST_OK=true;}).catch(()=>{}); }, 200);
+}
+const mktAtivo = ()=> STATE.mercados.find(m=>m.id===STATE.mercadoAtivoId)||STATE.mercados[0];
+const cenAprovado = m => m.cenarios.find(c=>c.id===m.cenarioAprovadoId)||m.cenarios.find(c=>c.id===m.cenarioAtivoId)||m.cenarios[0];
+const cenAtivo = cenAprovado; // o cenário "do sistema" é o aprovado
+function aprovarCenario(m,id){ m.cenarioAprovadoId=id; m.cenarioAtivoId=id; }
+
+/* ---------- Núcleo de cálculo ---------- */
+function calcDespesa(d){
+  const C = num(d.quant)*num(d.valorUnit);
+  let D = 0;
+  if(d.encTipo==="pct") D = num(d.encVal)*C;
+  else if(d.encTipo==="fixo") D = num(d.encVal);
+  const E = C+D;
+  let pmt=0, gest=0;
+  if(d.resp==="PMT") pmt=E;
+  else if(d.resp==="GESTORA") gest=E;
+  else { pmt=Math.min(num(d.pmtOverride),E); gest=E-pmt; }
+  return {C,D,E,pmt,gest};
+}
+function calcCenario(m,c){
+  const linhas = c.despesas.map(d=>({...d,...calcDespesa(d)}));
+  const totalDesp = linhas.reduce((s,l)=>s+l.E,0);
+  const pctP = num(m.pctPontualidade);
+  const desconto = pctP*totalDesp;             // provisão de pontualidade (responsabilidade da Gestora)
+  const despesasMes = totalDesp + desconto;
+  const valorPMT = linhas.reduce((s,l)=>s+l.pmt,0);
+  const valorGest = linhas.reduce((s,l)=>s+l.gest,0) + desconto;
+  const areaTotal = m.espacos.reduce((s,e)=>s+num(e.area),0);
+  const custoM2 = areaTotal>0 ? valorGest/areaTotal : 0;
+  const custoBoxPadrao = custoM2*num(m.areaPadrao);
+  const pmtPctReal = despesasMes>0 ? valorPMT/despesasMes : 0;
+  const gestPctReal = despesasMes>0 ? (valorGest)/despesasMes : 0;
+  // agrupamento por área única
+  const mapa={};
+  m.espacos.forEach(e=>{ const a=num(e.area).toFixed(2); if(!mapa[a]) mapa[a]={area:num(e.area),tipo:e.tipo,qtd:0}; mapa[a].qtd++; });
+  const faixas=Object.values(mapa).sort((x,y)=>x.area-y.area).map(f=>({
+    ...f, valor:custoM2*f.area, valorDesc:custoM2*f.area*(1-pctP)
+  }));
+  const receitaTotal = faixas.reduce((s,f)=>s+f.valor*f.qtd,0);
+  return {linhas,totalDesp,desconto,despesasMes,valorPMT,valorGest,areaTotal,custoM2,custoBoxPadrao,
+    pmtPctReal,gestPctReal,faixas,receitaTotal,pctP};
+}
+function valorEspaco(m,c,e){ const r=calcCenario(m,c); const v=r.custoM2*num(e.area); return {valor:v,valorDesc:v*(1-r.pctP)}; }
+const isVago = e => !e.nome || e.nome.trim().toUpperCase()==="VAGO";
+
+/* ============================================================
+   Parte 2 — Navegação e Telas
+   ============================================================ */
+let VIEW="dash";
+const NAV=[
+  {grp:"Operação"},
+  {id:"dash",label:"Painel",icon:"dash"},
+  {id:"espacos",label:"Comodatários",icon:"users"},
+  {id:"contratos",label:"Contratos",icon:"doc"},
+  {grp:"Configuração"},
+  {id:"custos",label:"Custos & Cenários",icon:"calc"},
+  {id:"mercados",label:"Mercados",icon:"store"},
+  {id:"ajustes",label:"Ajustes (IA)",icon:"cog"},
+  {grp:"Saída"},
+  {id:"relatorio",label:"Relatório de Análise",icon:"report"},
+];
+
+function renderShell(){
+  const m=mktAtivo();
+  $("#side-nav").innerHTML = NAV.map(n=> n.grp
+    ? `<div class="nav-grp">${n.grp}</div>`
+    : `<button class="nav-item ${VIEW===n.id?'active':''}" data-nav="${n.id}">${ICON[n.icon]}<span>${n.label}</span></button>`
+  ).join("");
+  $("#mkt-select").innerHTML = STATE.mercados.map(mk=>`<option value="${mk.id}" ${mk.id===STATE.mercadoAtivoId?'selected':''}>${esc(mk.nome)}</option>`).join("")
+    + `<option value="__new__">+ Novo mercado…</option>`;
+  $("#crumb").textContent = m.nome+" · "+m.zona;
+  $$("[data-nav]").forEach(b=>b.onclick=()=>{ const id=b.dataset.nav; $("#side")&&$("#side").classList.remove("open"); if(id==="ajustes"){ modalAjustes(); return; } VIEW=id; render();});
+}
+
+function render(){
+  renderShell();
+  const m=mktAtivo();
+  const map={dash:viewDash,espacos:viewEspacos,contratos:viewContratos,custos:viewCustos,mercados:viewMercados,relatorio:viewRelatorio};
+  $("#view").innerHTML = (map[VIEW]||viewDash)(m);
+  const titles={dash:"Painel de gestão",espacos:"Comodatários e espaços",contratos:"Geração de contratos",custos:"Custos e cenários",mercados:"Mercados",relatorio:"Relatório de análise"};
+  $("#page-title").textContent=titles[VIEW];
+  (BIND[VIEW]||(()=>{}))(m);
+}
+const BIND={};
+
+/* =================== PAINEL =================== */
+function viewDash(m){
+  const c=cenAtivo(m), r=calcCenario(m,c);
+  const total=m.espacos.length, vagos=m.espacos.filter(isVago).length, ocup=total-vagos;
+  const boxes=m.espacos.filter(e=>e.tipo==="Box").length, bancas=total-boxes;
+  const receitaOcup=m.espacos.filter(e=>!isVago(e)).reduce((s,e)=>s+r.custoM2*num(e.area),0);
+  return `
+  <div class="grid" style="gap:18px">
+    <div class="hero-cost">
+      <div class="l">
+        <div class="k">Custo por m² · ${esc(c.nome)}</div>
+        <div class="big">R$ ${N2(r.custoM2)}<small> /m² mês</small></div>
+        <div class="cap">Box padrão (${N2(m.areaPadrao)} m²): <b>${BRL(r.custoBoxPadrao)}</b> · com desconto pontualidade: <b>${BRL(r.custoBoxPadrao*(1-r.pctP))}</b></div>
+      </div>
+      <div class="r">
+        <div class="mini"><div class="v">${BRL(r.despesasMes)}</div><div class="t">Despesa mensal</div></div>
+        <div class="mini"><div class="v">${PCT(r.gestPctReal)}</div><div class="t">Cota gestora</div></div>
+        <div class="mini"><div class="v">${N2(r.areaTotal)} m²</div><div class="t">Área total</div></div>
+      </div>
+    </div>
+
+    <div class="grid g4">
+      <div class="kpi az"><div class="bar"></div><div class="lab">Espaços</div><div class="val num">${total}</div><div class="sub">${boxes} boxes · ${bancas} bancas</div></div>
+      <div class="kpi gr"><div class="bar"></div><div class="lab">Ocupados</div><div class="val num">${ocup}</div><div class="sub">${PCT(total?ocup/total:0)} de ocupação</div></div>
+      <div class="kpi am"><div class="bar"></div><div class="lab">Vagos</div><div class="val num">${vagos}</div><div class="sub">disponíveis para cessão</div></div>
+      <div class="kpi cy"><div class="bar"></div><div class="lab">Receita estimada</div><div class="val num">${BRL(receitaOcup)}</div><div class="sub">espaços ocupados/mês</div></div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <div class="card-h"><div><h3>Rateio das despesas</h3><div class="desc">Município (PMT) × Gestora — cenário ativo</div></div></div>
+        <div class="card-b">
+          <div class="split-bar"><div class="pmt" style="width:${(r.pmtPctReal*100).toFixed(1)}%"></div><div class="gest" style="width:${(r.gestPctReal*100).toFixed(1)}%"></div></div>
+          <div class="legend"><span><i style="background:var(--azul)"></i>Município ${PCT(r.pmtPctReal)} · ${BRL(r.valorPMT)}</span><span><i style="background:var(--verde)"></i>Gestora ${PCT(r.gestPctReal)} · ${BRL(r.valorGest)}</span></div>
+          <table class="tbl" style="margin-top:16px"><tbody>
+            <tr><td>Total das despesas</td><td class="r num">${BRL(r.totalDesp)}</td></tr>
+            <tr><td>Provisão de pontualidade (${PCT(r.pctP)})</td><td class="r num">${BRL(r.desconto)}</td></tr>
+            <tr class="tfoot"><td>Despesa total mensal</td><td class="r num">${BRL(r.despesasMes)}</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>Valor por tamanho</h3><div class="desc">Custo mensal por faixa de área</div></div></div>
+        <div class="card-b" style="padding:0">
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tipo</th><th class="r">Área</th><th class="r">Qtd</th><th class="r">Valor</th><th class="r">c/ desconto</th></tr></thead><tbody>
+          ${r.faixas.map(f=>`<tr><td><span class="badge ${f.tipo==='Box'?'box':'banca'}">${f.tipo}</span></td><td class="r num">${N2(f.area)} m²</td><td class="r num">${f.qtd}</td><td class="r num b">${BRL(f.valor)}</td><td class="r num muted">${BRL(f.valorDesc)}</td></tr>`).join("")}
+          <tr class="tfoot"><td>Total/mês</td><td class="r num">${N2(r.areaTotal)}</td><td class="r num">${m.espacos.length}</td><td class="r num">${BRL(r.receitaTotal)}</td><td></td></tr>
+          </tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><div><h3>Cenário aprovado</h3><div class="desc">Cenário oficial usado em comodatários, contratos e relatório — clique para aprovar</div></div>
+        <button class="btn sm" data-go="custos">${ICON.edit} Editar cenários</button></div>
+      <div class="card-b" style="display:flex;gap:10px;flex-wrap:wrap">
+        ${m.cenarios.map(cc=>{const rr=calcCenario(m,cc); const ap=cc.id===m.cenarioAprovadoId; return `<button class="tag-cenario ${ap?'active':''}" data-cen="${cc.id}">${ap?ICON.check:ICON.layers} ${esc(cc.nome)} · R$ ${N2(rr.custoM2)}/m²${ap?' <span style="font-size:10px;letter-spacing:.06em;opacity:.85">· APROVADO</span>':''}</button>`;}).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+BIND.dash=(m)=>{
+  $$("[data-cen]").forEach(b=>b.onclick=()=>{ aprovarCenario(m,b.dataset.cen); save(); render(); const cc=m.cenarios.find(x=>x.id===b.dataset.cen); toast("Cenário aprovado: "+(cc?cc.nome:""),"ok"); });
+  $$("[data-go]").forEach(b=>b.onclick=()=>{VIEW=b.dataset.go; render();});
+};
+
+/* =================== COMODATÁRIOS =================== */
+let espacoFiltro="";
+function viewEspacos(m){
+  const c=cenAtivo(m), r=calcCenario(m,c);
+  const f=espacoFiltro.toLowerCase();
+  const list=m.espacos.filter(e=> !f || [e.nome,e.fantasia,e.atividade,String(e.numero),e.cpf].some(x=>String(x||"").toLowerCase().includes(f)));
+  return `
+  <div class="toolbar">
+    <div class="search">${ICON.search}<input id="busca" placeholder="Buscar por nome, fantasia, atividade, nº ou CPF" value="${esc(espacoFiltro)}"></div>
+    <span class="muted small">${list.length} de ${m.espacos.length} espaços · cenário <b>${esc(c.nome)}</b> · R$ ${N2(r.custoM2)}/m²</span>
+    <div class="sp"></div>
+    <button class="btn" id="exp-esp">${ICON.down} Exportar Excel</button>
+    <button class="btn pri" id="ia-import">${ICON.ia} Importar da planta (IA)</button>
+    <button class="btn" id="add-esp">${ICON.plus} Novo espaço</button>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Nº</th><th>Tipo</th><th>Permissionário</th><th>Nome fantasia</th><th>Atividade</th><th class="r">Área</th><th class="r">Valor/mês</th><th class="r">c/ desc.</th><th></th></tr></thead>
+    <tbody>
+    ${list.map(e=>{const v=valorEspaco(m,c,e); const vg=isVago(e); return `<tr class="${vg?'vago':''}">
+      <td class="num b">${e.numero??""}</td>
+      <td><span class="badge ${e.tipo==='Box'?'box':'banca'}">${e.tipo}</span></td>
+      <td><span class="nome">${vg?'<span class="badge vago">VAGO</span>':esc(e.nome)}</span>${e.cpf&&!vg?`<div class="small muted num">${esc(e.cpf)}</div>`:''}</td>
+      <td>${esc(e.fantasia||'—')}</td>
+      <td class="small">${esc(e.atividade||'—')}</td>
+      <td class="r num">${N2(e.area)} m²</td>
+      <td class="r num b">${vg?'—':BRL(v.valor)}</td>
+      <td class="r num muted">${vg?'—':BRL(v.valorDesc)}</td>
+      <td class="r" style="white-space:nowrap">
+        ${vg?'':`<button class="btn gho sm" data-ctr="${e.id}" title="Gerar contrato">${ICON.doc}</button>`}
+        <button class="btn gho sm" data-edit="${e.id}" title="Editar">${ICON.edit}</button>
+        <button class="btn gho sm dgr" data-del="${e.id}" title="Excluir">${ICON.trash}</button>
+      </td></tr>`;}).join("")||`<tr><td colspan="9"><div class="empty">${ICON.users}<div>Nenhum espaço encontrado.</div></div></td></tr>`}
+    </tbody>
+  </table></div></div>`;
+}
+BIND.espacos=(m)=>{
+  const c=cenAtivo(m);
+  const bi=$("#busca"); if(bi) bi.oninput=()=>{espacoFiltro=bi.value; const p=bi.selectionStart; render(); const nb=$("#busca"); if(nb){nb.focus();nb.setSelectionRange(p,p);} };
+  $("#exp-esp").onclick=()=>exportarEspacosXLSX(m);
+  $("#ia-import").onclick=()=>modalAnaliseIA(m);
+  $("#add-esp").onclick=()=>modalEspaco(m,null);
+  $$("[data-edit]").forEach(b=>b.onclick=()=>modalEspaco(m,m.espacos.find(e=>e.id===b.dataset.edit)));
+  $$("[data-del]").forEach(b=>b.onclick=()=>{const e=m.espacos.find(x=>x.id===b.dataset.del);
+    if(confirm(`Excluir o espaço nº ${e.numero} (${e.nome||'VAGO'})?`)){ m.espacos=m.espacos.filter(x=>x.id!==e.id); save(); render(); toast("Espaço excluído"); }});
+  $$("[data-ctr]").forEach(b=>b.onclick=()=>modalContrato(m,m.espacos.find(e=>e.id===b.dataset.ctr)));
+};
+
+function modalEspaco(m,e){
+  const isNew=!e;
+  e=e||{tipo:"Box",numero:(Math.max(0,...m.espacos.map(x=>+x.numero||0))+1),nome:"",rg:"",cpf:"",atividade:"",fantasia:"",calcArea:"",area:5.88};
+  openModal(`${isNew?'Novo espaço':'Editar espaço'}`,`
+    <div class="row c3">
+      <div class="field"><label>Tipo</label><select id="f-tipo"><option ${e.tipo==='Box'?'selected':''}>Box</option><option ${e.tipo==='Banca'?'selected':''}>Banca</option></select></div>
+      <div class="field"><label>Número</label><input id="f-numero" value="${esc(e.numero)}"></div>
+      <div class="field"><label>Área (m²)</label><input id="f-area" value="${esc(e.area)}"></div>
+    </div>
+    <div class="field"><label>Permissionário (deixe "VAGO" se desocupado)</label><input id="f-nome" value="${esc(e.nome)}"></div>
+    <div class="row c2">
+      <div class="field"><label>CPF</label><input id="f-cpf" value="${esc(e.cpf)}"></div>
+      <div class="field"><label>RG / Identidade</label><input id="f-rg" value="${esc(e.rg)}"></div>
+    </div>
+    <div class="row c2">
+      <div class="field"><label>Atividade / Ramo</label><input id="f-atividade" value="${esc(e.atividade)}"></div>
+      <div class="field"><label>Nome fantasia</label><input id="f-fantasia" value="${esc(e.fantasia)}"></div>
+    </div>
+    <div class="field"><label>Memorial de cálculo da área (dimensões)</label><input id="f-calc" value="${esc(e.calcArea)}" placeholder="ex.: 2,35 m x 2,50 m"><div class="hint">Texto exibido no contrato (medidas do espaço).</div></div>
+  `,()=>{
+    e.tipo=$("#f-tipo").value; e.numero=$("#f-numero").value.trim(); e.area=num($("#f-area").value);
+    e.nome=$("#f-nome").value.trim(); e.cpf=$("#f-cpf").value.trim(); e.rg=$("#f-rg").value.trim();
+    e.atividade=$("#f-atividade").value.trim(); e.fantasia=$("#f-fantasia").value.trim(); e.calcArea=$("#f-calc").value.trim();
+    if(isNew){ e.id=uid(); e.contratoNumero=""; e.dataAssinatura=""; m.espacos.push(e); }
+    save(); render(); toast(isNew?"Espaço adicionado":"Espaço atualizado","ok");
+  });
+}
+
+/* =================== MERCADOS =================== */
+function viewMercados(m){
+  return `
+  <div class="toolbar"><span class="muted small">${STATE.mercados.length} mercado(s) cadastrado(s)</span><div class="sp"></div>
+    <button class="btn" id="add-mkt">${ICON.plus} Novo mercado</button>
+    <button class="btn" id="exp">${ICON.down} Backup</button>
+    <button class="btn" id="imp">${ICON.up} Restaurar</button>
+  </div>
+  <div class="note">${ICON.info}<div>Os dados ficam salvos neste navegador. Para transferir entre computadores ou garantir cópia de segurança, use <b>Backup</b> (gera um arquivo .json) e <b>Restaurar</b>.</div></div>
+  <div class="grid g2" style="margin-top:16px">
+  ${STATE.mercados.map(mk=>{const c=cenAtivo(mk),r=calcCenario(mk,c);return `
+    <div class="card"><div class="card-h"><div><div class="eyebrow">${esc(mk.zona)}</div><h3 style="margin-top:3px">${esc(mk.nome)}</h3></div>
+      <div style="display:flex;gap:4px">
+        <button class="btn gho sm" data-emkt="${mk.id}">${ICON.edit}</button>
+        ${STATE.mercados.length>1?`<button class="btn gho sm dgr" data-dmkt="${mk.id}">${ICON.trash}</button>`:''}
+      </div></div>
+      <div class="card-b">
+        <div class="grid g3" style="gap:10px">
+          <div><div class="small muted">Espaços</div><div class="b num" style="font-size:18px">${mk.espacos.length}</div></div>
+          <div><div class="small muted">Custo/m²</div><div class="b num" style="font-size:18px">R$ ${N2(r.custoM2)}</div></div>
+          <div><div class="small muted">Cenários</div><div class="b num" style="font-size:18px">${mk.cenarios.length}</div></div>
+        </div>
+        <div class="small muted" style="margin-top:12px;border-top:1px solid var(--linha);padding-top:10px">
+          <b>Comodante:</b> ${esc(mk.comodante.razao)}<br><b>CNPJ:</b> ${esc(mk.comodante.cnpj)} · <b>Presidente:</b> ${esc(mk.comodante.presidente)}
+        </div>
+      </div></div>`;}).join("")}
+  </div>`;
+}
+BIND.mercados=(m)=>{
+  $("#add-mkt").onclick=()=>modalMercado(null);
+  $$("[data-emkt]").forEach(b=>b.onclick=()=>modalMercado(STATE.mercados.find(x=>x.id===b.dataset.emkt)));
+  $$("[data-dmkt]").forEach(b=>b.onclick=()=>{const mk=STATE.mercados.find(x=>x.id===b.dataset.dmkt);
+    if(confirm(`Excluir o mercado "${mk.nome}" e todos os seus dados?`)){ STATE.mercados=STATE.mercados.filter(x=>x.id!==mk.id);
+      if(STATE.mercadoAtivoId===mk.id) STATE.mercadoAtivoId=STATE.mercados[0].id; save(); render(); toast("Mercado excluído"); }});
+  $("#exp").onclick=exportarBackup; $("#imp").onclick=importarBackup;
+};
+function modalMercado(mk){
+  const isNew=!mk;
+  mk=mk||{nome:"",zona:"",endereco:"",areaPadrao:5.88,pctPontualidade:.10,carenciaDias:90,diaVencimento:5,dataPrimeiroVenc:"",sdu:"",
+    geo:{lat:null,lng:null,zoom:13,endereco:"",mapaImg:""}, planta:{img:"",nome:""},
+    comodante:{razao:"",cnpj:"",endereco:"",decreto:"",presidente:"",presidenteCPF:"",presidenteQualif:"brasileiro, servidor público"}};
+  const co=mk.comodante;
+  _tmpGeo={lat:mk.geo&&mk.geo.lat||null,lng:mk.geo&&mk.geo.lng||null,zoom:mk.geo&&mk.geo.zoom||13,endereco:mk.geo&&mk.geo.endereco||""};
+  let tmpPlanta = mk.planta&&mk.planta.img ? {img:mk.planta.img,nome:mk.planta.nome} : null;
+  let tmpPlantaFile=null, iaEspacos=null;
+  openModal(`${isNew?'Novo mercado':'Editar mercado'}`,`
+    <div class="section-title">Identificação</div>
+    <div class="row c2"><div class="field"><label>Nome do mercado</label><input id="m-nome" value="${esc(mk.nome)}"></div>
+      <div class="field"><label>Zona</label><input id="m-zona" value="${esc(mk.zona)}" placeholder="ex.: Sudeste"></div></div>
+    <div class="field"><label>Superintendência (SDU)</label><input id="m-sdu" value="${esc(mk.sdu)}" placeholder="ex.: SDU Sudeste"></div>
+
+    <div class="section-title" style="margin-top:8px">${ICON.pin} Localização georreferenciada</div>
+    <div class="row" style="grid-template-columns:1fr auto;align-items:end">
+      <div class="field" style="margin-bottom:8px"><label>Buscar endereço para posicionar no mapa</label><input id="geo-busca" placeholder="ex.: Mercado do Renascença, Teresina"></div>
+      <div class="field" style="margin-bottom:8px"><button class="btn" id="geo-buscar" type="button">${ICON.search} Buscar</button></div>
+    </div>
+    <div class="map-mini" id="map-pick"></div>
+    <div class="field"><label>Endereço (preenchido pelo mapa — edite se necessário)</label><input id="m-end" value="${esc(mk.endereco)}"></div>
+    <div class="geo-coords" id="geo-coords">${mk.geo&&mk.geo.lat!=null?`Coordenadas: ${(+mk.geo.lat).toFixed(5)}, ${(+mk.geo.lng).toFixed(5)}`:'Clique no mapa ou arraste o pino para marcar a localização'}</div>
+
+    <div class="section-title" style="margin-top:14px">${ICON.image} Planta arquitetônica (capa do relatório)</div>
+    <input type="file" id="planta-file" accept="application/pdf" style="display:none">
+    <div id="planta-area">${tmpPlanta?`<div class="planta-prev"><img src="${tmpPlanta.img}"></div><div class="small muted" style="margin:6px 0 8px">${esc(tmpPlanta.nome||'planta anexada')}</div>`:''}</div>
+    <button class="btn" id="planta-btn" type="button">${ICON.upload} ${tmpPlanta?'Trocar planta (PDF)':'Anexar planta (PDF)'}</button>
+    <div id="planta-ia" style="margin-top:10px"></div>
+
+    <div class="section-title" style="margin-top:14px">Parâmetros de cálculo</div>
+    <div class="row c4">
+      <div class="field"><label>Área box padrão (m²)</label><input id="m-ap" value="${esc(mk.areaPadrao)}"></div>
+      <div class="field"><label>Desconto pontual. (%)</label><input id="m-pp" value="${esc((mk.pctPontualidade*100))}"></div>
+      <div class="field"><label>Carência (dias)</label><input id="m-car" value="${esc(mk.carenciaDias)}"></div>
+      <div class="field"><label>Dia vencimento</label><input id="m-venc" value="${esc(mk.diaVencimento)}"></div>
+    </div>
+    <div class="field"><label>Data do 1º vencimento (após carência)</label><input type="date" id="m-dpv" value="${esc(mk.dataPrimeiroVenc)}"></div>
+    <div class="section-title" style="margin-top:8px">Comodante (entidade gestora)</div>
+    <div class="row c2"><div class="field"><label>Razão social</label><input id="c-razao" value="${esc(co.razao)}"></div>
+      <div class="field"><label>CNPJ</label><input id="c-cnpj" value="${esc(co.cnpj)}"></div></div>
+    <div class="field"><label>Endereço da comodante</label><input id="c-end" value="${esc(co.endereco)}"></div>
+    <div class="field"><label>Qualificação (decreto)</label><input id="c-dec" value="${esc(co.decreto)}"></div>
+    <div class="row c3"><div class="field"><label>Presidente / Representante</label><input id="c-pres" value="${esc(co.presidente)}"></div>
+      <div class="field"><label>CPF do representante</label><input id="c-pcpf" value="${esc(co.presidenteCPF)}"></div>
+      <div class="field"><label>Qualificação pessoal</label><input id="c-pq" value="${esc(co.presidenteQualif)}"></div></div>
+  `,()=>{
+    Object.assign(mk,{nome:$("#m-nome").value.trim(),zona:$("#m-zona").value.trim(),endereco:$("#m-end").value.trim(),
+      sdu:$("#m-sdu").value.trim(),areaPadrao:num($("#m-ap").value),pctPontualidade:num($("#m-pp").value)/100,
+      carenciaDias:num($("#m-car").value),diaVencimento:num($("#m-venc").value),dataPrimeiroVenc:$("#m-dpv").value});
+    mk.comodante={razao:$("#c-razao").value.trim(),cnpj:$("#c-cnpj").value.trim(),endereco:$("#c-end").value.trim(),
+      decreto:$("#c-dec").value.trim(),presidente:$("#c-pres").value.trim(),presidenteCPF:$("#c-pcpf").value.trim(),presidenteQualif:$("#c-pq").value.trim()};
+    mk.planta = tmpPlanta || {img:"",nome:""};
+    const geoChanged = _tmpGeo.lat!=null && (!mk.geo || mk.geo.lat!==_tmpGeo.lat || mk.geo.lng!==_tmpGeo.lng || !mk.geo.mapaImg);
+    mk.geo = {lat:_tmpGeo.lat,lng:_tmpGeo.lng,zoom:_tmpGeo.zoom,endereco:$("#m-end").value.trim()||_tmpGeo.endereco,mapaImg:(mk.geo&&mk.geo.mapaImg)||""};
+    if(isNew){ mk.id=uid(); const c0=cenarioPMT(); mk.cenarios=[c0]; mk.cenarioAtivoId=c0.id; mk.cenarioAprovadoId=c0.id; if(!Array.isArray(mk.espacos)) mk.espacos=[]; STATE.mercados.push(mk); STATE.mercadoAtivoId=mk.id; }
+    save(); render(); toast(isNew?"Mercado criado":"Mercado atualizado","ok");
+    if(geoChanged){ gerarMapaImagem(_tmpGeo.lat,_tmpGeo.lng,16).then(img=>{ mk.geo.mapaImg=img; save(); }); }
+  },{lg:true, onMount:()=>{
+    if(window.L) initMapaPicker(mk); else { const el=$("#map-pick"); if(el) el.innerHTML='<div class="empty" style="padding:24px">Mapa indisponível (sem conexão).</div>'; }
+    const pf=$("#planta-file"), pb=$("#planta-btn");
+    pb.onclick=()=>pf.click();
+    const mostrarBotaoIA=(f)=>{ const semChave=!(STATE.config&&STATE.config.apiKey);
+      $("#planta-ia").innerHTML=`${semChave?`<div class="field" style="margin-bottom:8px"><label>Chave da API Anthropic (necessária para a IA)</label><input id="planta-key" type="password" placeholder="sk-ant-..."><div class="hint">Fica salva apenas neste navegador.</div></div>`:''}<button class="btn pri" id="planta-ler" type="button" style="width:100%;justify-content:center">${ICON.ia} Ler planta com IA e extrair áreas</button>`;
+      $("#planta-ler").onclick=()=>lerPlantaIA(f); };
+    pf.onchange=async()=>{ const f=pf.files[0]; if(!f)return; tmpPlantaFile=f; pb.innerHTML='<span class="spin"></span> Processando…';
+      try{ const img=await renderPdfPage1(f); tmpPlanta={img,nome:f.name};
+        $("#planta-area").innerHTML=`<div class="planta-prev"><img src="${img}"></div><div class="small muted" style="margin:6px 0 8px">${esc(f.name)}</div>`;
+        pb.innerHTML=`${ICON.upload} Trocar planta (PDF)`; mostrarBotaoIA(f);
+      }catch(e){ pb.innerHTML=`${ICON.upload} Anexar planta (PDF)`; toast(e.message,"err"); } };
+    if(tmpPlanta && !tmpPlantaFile){ $("#planta-ia").innerHTML=`<div class="note">${ICON.info}<div>Para ler as áreas com IA, reanexe o arquivo PDF da planta.</div></div>`; }
+
+    async function lerPlantaIA(f){
+      const ki=$("#planta-key"); if(ki&&ki.value.trim()){ STATE.config=STATE.config||{}; STATE.config.apiKey=ki.value.trim(); save(); }
+      $("#planta-ia").innerHTML=`<div class="ia-status"><span class="spin"></span> Lendo a planta com IA… isso pode levar alguns segundos.</div>`;
+      try{
+        const arr=await analisarPlantaIA(f); iaEspacos=arr;
+        const boxes=arr.filter(o=>o.tipo==="Box").length, bancas=arr.length-boxes, areaTotal=arr.reduce((s,o)=>s+num(o.area),0);
+        $("#planta-ia").innerHTML=`
+          <div class="ia-status" style="background:#f3fbf5;border-color:#bfe6c9;color:#0c7d2a">${ICON.check} ${arr.length} espaços identificados pela IA</div>
+          <div class="grid g3" style="margin-top:10px">
+            <div class="kpi az"><div class="bar"></div><div class="lab">Boxes</div><div class="val num" style="font-size:20px">${boxes}</div></div>
+            <div class="kpi gr"><div class="bar"></div><div class="lab">Bancas</div><div class="val num" style="font-size:20px">${bancas}</div></div>
+            <div class="kpi cy"><div class="bar"></div><div class="lab">Área total</div><div class="val num" style="font-size:20px">${N2(areaTotal)} m²</div></div>
+          </div>
+          <button class="btn gr" id="planta-aplicar" type="button" style="width:100%;justify-content:center;margin-top:10px">${ICON.check} Preencher cadastro com ${arr.length} espaços</button>
+          <div class="small muted" style="margin-top:6px">Os espaços entram como VAGO; atribua os permissionários depois na aba Comodatários.</div>`;
+        $("#planta-aplicar").onclick=()=>{
+          if(Array.isArray(mk.espacos)&&mk.espacos.length && !confirm(`Substituir os ${mk.espacos.length} espaços já cadastrados pelos ${arr.length} extraídos da planta?`)) return;
+          mk.espacos=arr.map((o,i)=>({id:uid(),tipo:o.tipo,numero:o.numero||(i+1),nome:"VAGO",rg:"",cpf:"",atividade:o.atividade||"",fantasia:"",calcArea:o.calcArea,area:num(o.area),contratoNumero:"",dataAssinatura:""}));
+          $("#planta-aplicar").outerHTML=`<div class="ia-status" style="background:#f3fbf5;border-color:#bfe6c9;color:#0c7d2a">${ICON.check} ${mk.espacos.length} espaços preenchidos · ${N2(areaTotal)} m². Clique em Salvar para concluir.</div>`;
+          toast("Espaços preenchidos pela IA","ok");
+        };
+      }catch(e){ $("#planta-ia").innerHTML=`<div class="note warn">${ICON.alert}<div>${esc(e.message)}</div></div><button class="btn" id="planta-retry" type="button" style="margin-top:8px">Tentar novamente</button>`;
+        $("#planta-retry").onclick=()=>lerPlantaIA(f); }
+    }
+  }});
+}
+
+/* backup / restore */
+function exportarBackup(){
+  const blob=new Blob([JSON.stringify(STATE,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="backup_mercados_pmt_"+todayISO()+".json"; a.click(); toast("Backup gerado","ok");
+}
+function importarBackup(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept="application/json";
+  inp.onchange=()=>{ const f=inp.files[0]; if(!f)return; const fr=new FileReader();
+    fr.onload=()=>{ try{ const d=JSON.parse(fr.result); if(!d.mercados) throw 0; STATE=d; _migrar(); save(); render(); toast("Backup restaurado","ok"); }
+      catch(e){ toast("Arquivo inválido","err"); } }; fr.readAsText(f); };
+  inp.click();
+}
+
+/* =================== MODAL genérico =================== */
+let onConfirm=null;
+function openModal(title,bodyHTML,confirmFn,opts={}){
+  onConfirm=confirmFn;
+  $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal ${opts.lg?'lg':''}">
+    <div class="modal-h"><h3>${esc(title)}</h3><button class="x" id="mx">×</button></div>
+    <div class="modal-b">${bodyHTML}</div>
+    <div class="modal-f">${opts.noCancel?'':'<button class="btn" id="mc">Cancelar</button>'}${confirmFn?`<button class="btn pri" id="mok">${opts.okLabel||'Salvar'}</button>`:''}</div>
+  </div></div>`;
+  const close=()=>{ try{ if(typeof destroyPickMap==="function") destroyPickMap(); }catch(e){} $("#modal-root").innerHTML=""; };
+  $("#mx").onclick=close; if($("#mc"))$("#mc").onclick=close;
+  $("#ov").onclick=e=>{if(e.target.id==="ov")close();};
+  if($("#mok"))$("#mok").onclick=()=>{ try{ if(onConfirm&&onConfirm()===false)return; }catch(err){toast(err.message||"Erro","err");return;} close(); };
+  if(opts.onMount){ try{ opts.onMount(); }catch(e){} }
+}
+
+/* ============================================================
+   Parte 3 — Custos & Cenários · Contratos
+   ============================================================ */
+let cenarioEditId=null;
+const RESP_LABEL={PMT:"Município",GESTORA:"Gestora",MISTO:"Misto"};
+
+function viewCustos(m){
+  if(!cenarioEditId || !m.cenarios.find(c=>c.id===cenarioEditId)) cenarioEditId=m.cenarioAtivoId;
+  const c=m.cenarios.find(x=>x.id===cenarioEditId), r=calcCenario(m,c);
+  return `
+  <div class="toolbar">
+    <div class="tabs">${m.cenarios.map(cc=>`<button class="tab ${cc.id===cenarioEditId?'active':''}" data-tab="${cc.id}">${esc(cc.nome)}</button>`).join("")}</div>
+    <button class="btn sm" id="add-cen">${ICON.plus} Cenário</button>
+    <div class="sp"></div>
+    ${c.id===m.cenarioAprovadoId?`<span class="badge ok">${ICON.check} Cenário aprovado</span>`:`<button class="btn sm pri" id="ativar">${ICON.check} Aprovar este cenário</button>`}
+    <button class="btn sm" id="dup-cen">${ICON.copy} Duplicar</button>
+    ${m.cenarios.length>1?`<button class="btn sm dgr" id="del-cen">${ICON.trash} Excluir</button>`:''}
+  </div>
+
+  <div class="card" style="margin-bottom:16px"><div class="card-b" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
+    <div style="flex:1;min-width:220px">
+      <input class="cell" style="font-size:17px;font-weight:800;border:1px solid var(--linha);padding:8px 10px" id="cen-nome" value="${esc(c.nome)}">
+      <input class="cell" style="margin-top:6px;color:var(--txt-mut)" id="cen-desc" value="${esc(c.descricao||'')}" placeholder="Descrição do cenário">
+    </div>
+    <div class="hero-cost" style="flex:none;min-width:300px;padding:16px 20px">
+      <div class="l"><div class="k">Custo / m²</div><div class="big" style="font-size:34px">R$ ${N2(r.custoM2)}</div>
+        <div class="cap">Box padrão: ${BRL(r.custoBoxPadrao)}</div></div>
+    </div>
+  </div></div>
+
+  <div class="card">
+    <div class="card-h"><div><h3>Previsão de despesas mensais</h3><div class="desc">Encargos e responsável por item · C = Qtd × Unit · E = C + Encargos</div></div>
+      <button class="btn sm" id="add-desp">${ICON.plus} Despesa</button></div>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Descrição</th><th class="r">Qtd</th><th class="r">Valor unit.</th><th>Encargos</th><th class="r">Total (E)</th><th>Responsável</th><th class="r">Município</th><th></th></tr></thead>
+      <tbody id="desp-body">
+      ${r.linhas.map(l=>linhaDespesa(l)).join("")}
+      </tbody>
+      <tfoot>
+        <tr class="tfoot"><td>Total das despesas</td><td></td><td></td><td></td><td class="r num">${BRL(r.totalDesp)}</td><td></td><td class="r num">${BRL(r.valorPMT)}</td><td></td></tr>
+        <tr class="tfoot"><td>Provisão pontualidade (${PCT(r.pctP)})</td><td></td><td></td><td></td><td class="r num">${BRL(r.desconto)}</td><td><span class="badge gest">Gestora</span></td><td class="r num">—</td><td></td></tr>
+        <tr class="tfoot"><td>Despesa total mensal</td><td></td><td></td><td></td><td class="r num">${BRL(r.despesasMes)}</td><td></td><td></td><td></td></tr>
+      </tfoot>
+    </table></div>
+  </div>
+
+  <div class="grid g3" style="margin-top:16px">
+    <div class="kpi az"><div class="bar"></div><div class="lab">Cota Município (PMT)</div><div class="val num" style="font-size:22px">${BRL(r.valorPMT)}</div><div class="sub">${PCT(r.pmtPctReal)} da despesa</div></div>
+    <div class="kpi gr"><div class="bar"></div><div class="lab">Cota Gestora</div><div class="val num" style="font-size:22px">${BRL(r.valorGest)}</div><div class="sub">${PCT(r.gestPctReal)} → base do rateio</div></div>
+    <div class="kpi cy"><div class="bar"></div><div class="lab">Receita total/mês</div><div class="val num" style="font-size:22px">${BRL(r.receitaTotal)}</div><div class="sub">${N2(r.areaTotal)} m² × R$ ${N2(r.custoM2)}</div></div>
+  </div>
+
+  <div class="note" style="margin-top:16px">${ICON.info}<div>O <b>custo por m²</b> rateia entre os comodatários apenas a <b>cota da Gestora</b> (despesas que não cabem ao Município) somada à provisão de pontualidade, dividida pela área total. Para um item dividido entre os dois, escolha <b>Misto</b> e informe a parte do Município.</div></div>
+  `;
+}
+
+function linhaDespesa(l){
+  const encTxt = l.encTipo==="pct"?`${PCT(num(l.encVal))} · ${BRL(l.D)}`: l.encTipo==="fixo"?`${BRL(l.D)} (fixo)`:"—";
+  return `<tr data-id="${l.id}">
+    <td><input class="cell" data-fld="descricao" value="${esc(l.descricao)}"></td>
+    <td class="r"><input class="cell r" data-fld="quant" value="${esc(l.quant)}" style="max-width:62px"></td>
+    <td class="r"><input class="cell r" data-fld="valorUnit" value="${esc(l.valorUnit)}" style="max-width:96px"></td>
+    <td><div style="display:flex;gap:4px;align-items:center">
+      <select class="cell" data-fld="encTipo" style="max-width:92px">
+        <option value="nenhum" ${l.encTipo==='nenhum'?'selected':''}>Nenhum</option>
+        <option value="pct" ${l.encTipo==='pct'?'selected':''}>% sobre C</option>
+        <option value="fixo" ${l.encTipo==='fixo'?'selected':''}>Valor fixo</option></select>
+      ${l.encTipo!=='nenhum'?`<input class="cell r" data-fld="encVal" value="${l.encTipo==='pct'?esc(num(l.encVal)*100):esc(l.encVal)}" style="max-width:74px" title="${l.encTipo==='pct'?'percentual':'valor R$'}">`:''}
+      <span class="small muted" style="white-space:nowrap">${l.encTipo==='nenhum'?'':encTxt}</span>
+    </div></td>
+    <td class="r num b">${BRL(l.E)}</td>
+    <td><select class="cell" data-fld="resp" style="max-width:106px">
+      <option value="PMT" ${l.resp==='PMT'?'selected':''}>Município</option>
+      <option value="GESTORA" ${l.resp==='GESTORA'?'selected':''}>Gestora</option>
+      <option value="MISTO" ${l.resp==='MISTO'?'selected':''}>Misto</option></select></td>
+    <td class="r">${l.resp==='MISTO'?`<input class="cell r" data-fld="pmtOverride" value="${esc(l.pmtOverride)}" style="max-width:90px">`:`<span class="small muted">${l.resp==='PMT'?BRL(l.E):'—'}</span>`}</td>
+    <td class="r"><button class="btn gho sm dgr" data-deldesp="${l.id}">${ICON.trash}</button></td>
+  </tr>`;
+}
+
+BIND.custos=(m)=>{
+  const c=m.cenarios.find(x=>x.id===cenarioEditId);
+  $$("[data-tab]").forEach(b=>b.onclick=()=>{cenarioEditId=b.dataset.tab; render();});
+  $("#cen-nome").onchange=e=>{c.nome=e.target.value.trim()||c.nome; save(); render();};
+  $("#cen-desc").onchange=e=>{c.descricao=e.target.value; save();};
+  $("#add-cen").onclick=()=>{const nc=cenarioPMT(); nc.nome="Novo cenário"; nc.descricao=""; m.cenarios.push(nc); cenarioEditId=nc.id; save(); render(); toast("Cenário criado","ok");};
+  $("#dup-cen").onclick=()=>{const nc=JSON.parse(JSON.stringify(c)); nc.id=uid(); nc.nome=c.nome+" (cópia)"; nc.despesas.forEach(d=>d.id=uid()); m.cenarios.push(nc); cenarioEditId=nc.id; save(); render(); toast("Cenário duplicado","ok");};
+  const at=$("#ativar"); if(at)at.onclick=()=>{aprovarCenario(m,c.id); save(); render(); toast("Cenário aprovado","ok");};
+  const dc=$("#del-cen"); if(dc)dc.onclick=()=>{ if(!confirm(`Excluir o cenário "${c.nome}"?`))return;
+    m.cenarios=m.cenarios.filter(x=>x.id!==c.id); if(m.cenarioAprovadoId===c.id)aprovarCenario(m,m.cenarios[0].id); if(m.cenarioAtivoId===c.id)m.cenarioAtivoId=m.cenarios[0].id; cenarioEditId=m.cenarios[0].id; save(); render(); toast("Cenário excluído");};
+  $("#add-desp").onclick=()=>{c.despesas.push(despesa("Nova despesa",1,0,"nenhum",0,"GESTORA")); save(); render();};
+  $$("[data-deldesp]").forEach(b=>b.onclick=()=>{c.despesas=c.despesas.filter(d=>d.id!==b.dataset.deldesp); save(); render();});
+  $$("#desp-body [data-fld]").forEach(inp=>{
+    const tr=inp.closest("tr"); const d=c.despesas.find(x=>x.id===tr.dataset.id); const fld=inp.dataset.fld;
+    const apply=()=>{ let v=inp.value;
+      if(fld==="encVal" && d.encTipo==="pct") d.encVal=num(v)/100;
+      else if(["quant","valorUnit","encVal","pmtOverride"].includes(fld)) d[fld]=num(v);
+      else d[fld]=v;
+      save(); render(); };
+    if(inp.tagName==="SELECT") inp.onchange=apply;
+    else inp.onchange=apply;
+  });
+};
+
+/* =================== CONTRATOS =================== */
+let contratoFiltro="";
+function viewContratos(m){
+  const f=contratoFiltro.toLowerCase();
+  const list=m.espacos.filter(e=>!isVago(e)).filter(e=> !f || [e.nome,e.fantasia,String(e.numero)].some(x=>String(x||"").toLowerCase().includes(f)));
+  const comContrato=m.espacos.filter(e=>e.contratoNumero).length;
+  return `
+  <div class="toolbar">
+    <div class="search">${ICON.search}<input id="busca-ctr" placeholder="Buscar comodatário" value="${esc(contratoFiltro)}"></div>
+    <span class="muted small">${list.length} contratos disponíveis · ${comContrato} já numerados</span>
+    <div class="sp"></div>
+    <button class="btn pri" id="lote">${ICON.pdf} Gerar todos (PDF único)</button>
+  </div>
+  <div class="note">${ICON.info}<div>O contrato é montado a partir do modelo de Comodato Modal, preenchendo automaticamente dados do comodatário, do espaço e da comodante. Revise antes de gerar o PDF. A numeração é atribuída automaticamente (sequência atual: <b>nº ${String(STATE.contratoSeq).padStart(3,'0')}/${new Date().getFullYear()}</b>).</div></div>
+  <div class="card" style="margin-top:16px"><div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Nº espaço</th><th>Comodatário</th><th>Fantasia</th><th>Tipo / Área</th><th>Nº contrato</th><th></th></tr></thead><tbody>
+    ${list.map(e=>`<tr>
+      <td class="num b">${e.numero}</td>
+      <td>${esc(e.nome)}<div class="small muted num">${esc(e.cpf||'')}</div></td>
+      <td class="small">${esc(e.fantasia||'—')}</td>
+      <td><span class="badge ${e.tipo==='Box'?'box':'banca'}">${e.tipo}</span> <span class="small muted num">${N2(e.area)} m²</span></td>
+      <td class="num">${e.contratoNumero?`<span class="badge ok">${esc(e.contratoNumero)}</span>`:'<span class="small muted">—</span>'}</td>
+      <td class="r"><button class="btn sm" data-ger="${e.id}">${ICON.doc} Gerar contrato</button></td>
+    </tr>`).join("")||`<tr><td colspan="6"><div class="empty">${ICON.doc}<div>Nenhum comodatário ocupante encontrado.</div></div></td></tr>`}
+    </tbody></table></div></div>`;
+}
+BIND.contratos=(m)=>{
+  const bi=$("#busca-ctr"); if(bi)bi.oninput=()=>{contratoFiltro=bi.value;const p=bi.selectionStart;render();const nb=$("#busca-ctr");if(nb){nb.focus();nb.setSelectionRange(p,p);}};
+  $$("[data-ger]").forEach(b=>b.onclick=()=>modalContrato(m,m.espacos.find(e=>e.id===b.dataset.ger)));
+  $("#lote").onclick=()=>gerarContratosLote(m);
+};
+
+function modalContrato(m,e){
+  if(isVago(e)){ toast("Espaço vago não gera contrato","err"); return; }
+  const ano=new Date().getFullYear();
+  const sugestao = e.contratoNumero || `${String(STATE.contratoSeq).padStart(3,'0')}/${ano}`;
+  openModal(`Contrato — ${esc(e.nome)}`,`
+    <div class="row c2">
+      <div class="field"><label>Número do contrato</label><input id="ct-num" value="${esc(sugestao)}"></div>
+      <div class="field"><label>Data de assinatura</label><input type="date" id="ct-data" value="${esc(e.dataAssinatura||todayISO())}"></div>
+    </div>
+    <div class="row c2">
+      <div class="field"><label>Ramo de atividade (cláusula de destinação)</label><input id="ct-ramo" value="${esc(e.atividade||'')}"></div>
+      <div class="field"><label>Nome de fantasia</label><input id="ct-fant" value="${esc(e.fantasia||'')}"></div>
+    </div>
+    <div class="note" style="margin-top:4px">${ICON.info}<div><b>${e.tipo} nº ${e.numero}</b> · ${N2(e.area)} m² · ${esc(e.calcArea||'medidas não informadas')}<br>
+      Comodante: ${esc(m.comodante.razao)} · Município arca com ${PCT(1-calcCenario(m,cenAtivo(m)).gestPctReal)} das despesas durante a carência de ${m.carenciaDias} dias.</div></div>
+  `,()=>{
+    const numCt=$("#ct-num").value.trim();
+    e.contratoNumero=numCt; e.dataAssinatura=$("#ct-data").value; e.atividade=$("#ct-ramo").value.trim(); e.fantasia=$("#ct-fant").value.trim();
+    // avança sequência se usou o número sugerido
+    const seqNum=parseInt(numCt); if(seqNum && seqNum>=STATE.contratoSeq) STATE.contratoSeq=seqNum+1;
+    save();
+    gerarContratoPDF(m,e);
+    render(); toast("Contrato gerado","ok");
+  },{okLabel:"Gerar PDF",lg:false});
+}
+
+/* ============================================================
+   Parte 4 — Geração de PDF (contratos e relatório de análise)
+   ============================================================ */
+const RGB={azul:[22,65,148],azulD:[15,45,104],ciano:[0,177,235],verde:[19,165,56],ambar:[251,186,0],tinta:[29,29,27],cinza:[91,100,122],linha:[210,216,228]};
+function novoPDF(){ const {jsPDF}=window.jspdf; return new jsPDF({unit:"mm",format:"a4",compress:true}); }
+
+/* ---- Writer de texto corrido (contratos) ---- */
+function makeWriter(doc,opts={}){
+  const L=22,R=22,T=22,B=18, W=210-L-R, PH=297;
+  let y=T, page=1;
+  const head=opts.head, foot=opts.foot;
+  function header(){
+    if(head){ head(doc,page); }
+  }
+  function footer(){
+    doc.setFont("helvetica","normal").setFontSize(8).setTextColor(...RGB.cinza);
+    if(foot) doc.text(foot,L,PH-10);
+    doc.text("Pág. "+page,210-R,PH-10,{align:"right"});
+    doc.setDrawColor(...RGB.linha); doc.setLineWidth(.2); doc.line(L,PH-13,210-R,PH-13);
+  }
+  header();
+  function ensure(h){ if(y+h>PH-B){ footer(); doc.addPage(); page++; y=T; header(); } }
+  return {
+    get y(){return y}, set y(v){y=v}, L, W, get page(){return page},
+    gap(h=4){ y+=h; },
+    title(t){ ensure(14); doc.setFont("helvetica","bold").setFontSize(13).setTextColor(...RGB.azul);
+      const ls=doc.splitTextToSize(t,W); ls.forEach(l=>{doc.text(l,105,y,{align:"center"}); y+=6;}); y+=3; },
+    h(t){ ensure(9); doc.setFont("helvetica","bold").setFontSize(10.5).setTextColor(...RGB.azulD);
+      doc.text(t,L,y); y+=6; },
+    p(t,o={}){ doc.setFont("helvetica",o.bold?"bold":"normal").setFontSize(o.size||10).setTextColor(...(o.color||RGB.tinta));
+      const ls=doc.splitTextToSize(t,W); const lh=(o.size||10)*0.45+0.9;
+      ls.forEach((l,i)=>{ ensure(lh); doc.text(l,L,y,{maxWidth:W,align:o.align||"justify"}); y+=lh; }); y+=(o.after??2.4); },
+    sign(blocks){ ensure(40); y+=14;
+      const colW=W/blocks.length;
+      blocks.forEach((b,i)=>{ const cx=L+colW*i+colW/2; doc.setDrawColor(...RGB.tinta); doc.setLineWidth(.3);
+        doc.line(cx-30,y,cx+30,y); doc.setFont("helvetica","bold").setFontSize(9).setTextColor(...RGB.tinta);
+        doc.text(b.l||"",cx,y+5,{align:"center"});
+        if(b.s){doc.setFont("helvetica","normal").setFontSize(8).setTextColor(...RGB.cinza);doc.text(b.s,cx,y+9,{align:"center"});}
+      }); y+=16; },
+    end(){ footer(); }
+  };
+}
+function headContrato(zona){ return (doc,page)=>{ if(page>1)return;
+  doc.setFillColor(...RGB.azul); doc.rect(0,0,210,16,"F");
+  doc.setFont("helvetica","bold").setFontSize(11).setTextColor(255,255,255);
+  doc.text("PREFEITURA MUNICIPAL DE TERESINA",105,7,{align:"center"});
+  doc.setFontSize(8).setTextColor(200,220,255);
+  doc.text("Superintendência de Desenvolvimento Urbano — "+(zona||"SDU"),105,12,{align:"center"});
+}; }
+
+/* ---- Texto do contrato ---- */
+function escreverContrato(W,m,e){
+  const co=m.comodante, ano=(e.dataAssinatura||todayISO()).slice(0,4);
+  const numero=e.contratoNumero||`___/${ano}`;
+  const tipo=e.tipo, nE=e.numero, dim=e.calcArea||"____ m x ____ m";
+  const nome=(e.nome||"").toUpperCase(), rg=e.rg||"_____", cpf=e.cpf||"_____";
+  const ramo=e.atividade||"____________", fant=e.fantasia||"____________";
+  const c=cenAtivo(m), r=calcCenario(m,c);
+  const pctMun=Math.round((1-r.gestPctReal)*100);
+  const dvenc=m.diaVencimento||5, carD=m.carenciaDias||90;
+  const dpv=fmtData(m.dataPrimeiroVenc);
+
+  W.title(`CONTRATO DE COMODATO MODAL Nº ${numero}`);
+  W.p(`QUE ENTRE SI CELEBRAM O ${co.razao.toUpperCase()} E ${nome}, NA FORMA ABAIXO.`,{align:"center",bold:true,size:9.5,after:5});
+
+  W.p(`${co.razao}, associação civil sem fins lucrativos, inscrita no CNPJ sob o nº ${co.cnpj}, estabelecida em Teresina - PI, na ${co.endereco}, qualificada pelo Poder Público Municipal através do ${co.decreto} como organização social, doravante designada comodante, neste ato representada por seu Presidente, ${co.presidente}, ${co.presidenteQualif}, CPF nº ${co.presidenteCPF}, e de outro lado ${nome}, brasileiro(a), portador(a) da identidade nº ${rg}, CPF nº ${cpf}, doravante denominado(a) simplesmente comodatário(a), têm, entre si, justo e acertado o presente Contrato de Comodato Modal de Imóvel, que se regerá pelas cláusulas seguintes e pelas condições descritas no Regimento Interno do ${m.nome} e no Contrato de Gestão firmado entre a comodante e o Município de Teresina - PI.`);
+
+  W.h("DO OBJETO DO CONTRATO");
+  W.p(`Cláusula Primeira — O presente instrumento tem como OBJETO o imóvel, representado por um(a) ${tipo} nº ${nE}, medindo ${dim}, situado no ${m.nome.toUpperCase()} na zona ${m.zona} da cidade de Teresina - PI, de propriedade do Município de Teresina - PI, recebido pela COMODANTE através do Contrato de Gestão.`);
+
+  W.h("DO USO DO IMÓVEL");
+  W.p(`Cláusula Segunda — O imóvel entregue na data da assinatura deste contrato, pela COMODANTE ao(à) COMODATÁRIO(A), deverá ser usado para o fim específico de comércio, tendo como titular o(a) comodatário(a), devendo este utilizá-lo como se lhe pertencesse, conservando-o e fazendo com que seu uso e gozo sejam pacíficos e harmônicos.`);
+  W.p(`Cláusula Terceira — É vedado ao(à) COMODATÁRIO(A) fazer qualquer tipo de modificação no imóvel, bem como locá-lo ou repassá-lo a outrem a qualquer título.`);
+
+  W.h("DO INÍCIO DAS ATIVIDADES");
+  W.p(`Cláusula Quarta — O(A) COMODATÁRIO(A) obrigatoriamente deverá iniciar suas atividades no prazo máximo de 15 (quinze) dias contados da data da assinatura deste contrato.`);
+  W.p(`Parágrafo único — A não observância deste prazo acarretará a resolução do contrato, sendo o(a) ${tipo} imediatamente ocupado(a) por outro(a) COMODATÁRIO(A), cumprindo-se as disposições constantes no Contrato de Gestão.`);
+
+  W.h("DOS RISCOS");
+  W.p(`Cláusula Quinta — Havendo risco ao imóvel objeto do presente contrato, bem como aos acessórios entregues ao(à) COMODATÁRIO(A), e vier este último a resguardar somente os seus objetos, ficará o mesmo responsável pelos possíveis danos ocorridos à COMODANTE, mesmo que atribua a causa a evento de força maior ou caso fortuito.`);
+
+  W.h("DOS ENCARGOS DA OCUPAÇÃO");
+  W.p(`Cláusula Sexta — O Comodato é a título gratuito; entretanto, por estar o imóvel localizado em condomínio, está o(a) COMODATÁRIO(A) obrigado(a) ao pagamento das despesas denominadas de "condomínio" ou "despesas de custeio", que nada mais são do que encargos contratuais relativos ao uso, bem como os demais encargos devidos e todos os impostos, taxas e contribuições obrigatórias que venham a incidir sobre o imóvel dado em comodato.`);
+  W.p(`Parágrafo Primeiro — Estão excluídas das taxas de condomínio ou despesas de custeio e, portanto, deverão ser pagas pelo comodatário diretamente às concessionárias de serviços públicos as despesas específicas ou exclusivas do funcionamento do espaço ora cedido em comodato, tais como: consumo de luz e força elétrica, água e esgoto, e ainda outras despesas que se enquadrem nas características estabelecidas nesta cláusula.`);
+  W.p(`Parágrafo Segundo — Todos(as) os(as) COMODATÁRIOS(AS) terão carência de ${carD} (noventa) dias, a contar da disponibilização deste termo, período em que o Município de Teresina arcará com 100% das despesas supracitadas.`);
+  W.p(`Parágrafo Terceiro — As contribuições do(a) COMODATÁRIO(A) para cobertura das despesas comuns (condomínio), quer ordinárias quer extraordinárias, serão pagas mensal e antecipadamente até o dia ${String(dvenc).padStart(2,"0")} (${dvenc===5?"cinco":dvenc}) de cada mês, vencendo a primeira em ${dpv}, primeiro mês após a carência.`);
+  W.p(`Parágrafo Quarto — As contribuições serão pagas exclusivamente via instituição financeira, recebendo o(a) COMODATÁRIO(A) o boleto bancário que deverá ser quitado até a sua data de vencimento.`);
+  W.p(`Parágrafo Quinto — Após a carência, o Município de Teresina arcará com ${pctMun}% das despesas relacionadas ao condomínio ou despesas de custeio, conforme anexo do termo aditivo ao Contrato de Gestão, permanecendo nestes moldes durante 1 (um) ano, quando deverá ser realizada revisão contratual para ajuste dos valores e dos percentuais apresentados na planilha anexa a este termo.`);
+
+  W.h("DO INADIMPLEMENTO DO PAGAMENTO DOS ENCARGOS");
+  W.p(`Cláusula Sétima — O inadimplemento no pagamento das despesas de custeio e/ou taxas extras por três meses consecutivos acarretará a constituição em mora de pleno direito, independentemente de qualquer notificação, interpelação ou protesto, judicial ou extrajudicial, obrigando-se o(a) COMODATÁRIO(A), para se livrar dela, a pagá-la com os seguintes acréscimos: a) juros de mora de 1% (um por cento) ao mês ou fração, calculados sobre o total das quantias em débito monetariamente corrigidas; b) multa moratória de 2% (dois por cento); c) honorários de advogado no percentual de 20% (vinte por cento) sobre o total do débito em caso de cobrança judicial, ou 10% (dez por cento) em caso de acordo amigável.`);
+  W.p(`Parágrafo Único — Não sendo adimplido o pagamento das despesas referidas nesta cláusula, será rescindido o presente contrato e o(a) comodatário(a) será imediatamente substituído(a) por outro(a), cujo nome será selecionado pelo Município de Teresina - PI, obedecendo aos critérios estabelecidos no Contrato de Gestão.`);
+
+  W.h("DA DESTINAÇÃO E DO NOME DE FANTASIA");
+  W.p(`Cláusula Oitava — O(A) COMODATÁRIO(A) destinará o espaço e acessórios objeto deste contrato, única e exclusivamente, de forma contínua e ininterrupta, à exploração do ramo de ${ramo}, com produtos legalmente adquiridos, não podendo de forma alguma ser usado para finalidade diversa da constante neste instrumento.`);
+  W.p(`Cláusula Nona — O(A) COMODATÁRIO(A) utilizará, nos letreiros, fachadas e anúncios do espaço recebido em comodato, o nome de fantasia "${fant}", somente podendo ser colocado ou afixado nos locais previamente determinados pela COMODANTE, em modelo padronizado do Mercado.`);
+
+  W.h("DOS DOCUMENTOS INTEGRANTES E DAS OBRIGAÇÕES GERAIS");
+  W.p(`Cláusula Décima — O(A) COMODATÁRIO(A) declara expressamente conhecer e aceitar integralmente, como parte integrante e indissociável deste contrato, sob pena de rescisão: o Estatuto Social e o Regimento Interno da COMODANTE; o Regimento Interno do ${m.nome}; o Memorial Descritivo e Planta do espaço; e as obrigações constantes no Contrato de Gestão firmado com o Município de Teresina - PI.`);
+  W.p(`Cláusula Décima Primeira — O(A) COMODATÁRIO(A) obriga-se a manter o seu espaço, durante toda a vigência deste contrato, ininterruptamente aberto ao público nos horários estabelecidos pela COMODANTE, inclusive aos domingos e feriados, se assim estabelecido.`);
+  W.p(`Cláusula Décima Segunda — O presente contrato é firmado em caráter irrevogável e irretratável, sendo rescindível no caso de infração às cláusulas deste instrumento e demais condições nele estipuladas.`);
+  W.p(`Cláusula Décima Terceira — Considerando que a natureza da relação é de comodato, fica estabelecido que, caso o espaço permaneça fechado por prazo superior a 15 (quinze) dias, tal ato reputar-se-á como abandono, devendo o espaço ser ocupado por outro permissionário conforme normas do Contrato de Gestão.`);
+
+  W.h("DO SEGURO, DA RESCISÃO, DO PRAZO E DO FORO");
+  W.p(`Cláusula Décima Quarta — A COMODANTE manterá a área comum do condomínio regular junto ao Corpo de Bombeiros e demais órgãos de controle, facultando ao(à) COMODATÁRIO(A) a contratação de seguro, desde que assuma o ônus total sobre possíveis sinistros ao seu espaço.`);
+  W.p(`Cláusula Décima Quinta — O presente contrato poderá ser rescindido ou resolvido quando o(a) COMODATÁRIO(A) descumprir o acordado neste instrumento.`);
+  W.p(`Cláusula Décima Sexta — O presente contrato vigorará por prazo indeterminado, a contar da data de assinatura.`);
+  W.p(`Cláusula Décima Sétima — Para dirimir quaisquer controvérsias oriundas deste CONTRATO, as partes elegem o foro da comarca de Teresina - PI. Por estarem assim justos e contratados, firmam o presente instrumento em duas vias de igual teor, juntamente com 2 (duas) testemunhas.`,{after:5});
+
+  W.p(`Teresina - PI, ${fmtData(e.dataAssinatura||todayISO())}.`,{align:"center",after:3});
+
+  W.sign([{l:co.razao,s:"COMODANTE"},{l:nome,s:"COMODATÁRIO(A)"}]);
+  W.sign([{l:"Testemunha",s:"CPF:"},{l:"Testemunha",s:"CPF:"}]);
+  W.p("Nota: O Comodato rege-se pelo previsto nos Arts. 579 a 585 do Código Civil.",{size:8,color:RGB.cinza,align:"center"});
+}
+
+function gerarContratoPDF(m,e){
+  const doc=novoPDF();
+  const W=makeWriter(doc,{head:headContrato(m.sdu||m.zona),foot:`Contrato ${e.contratoNumero||""} · ${m.nome}`});
+  escreverContrato(W,m,e); W.end();
+  doc.save(`Contrato_${(e.contratoNumero||e.numero).toString().replace(/\//g,"-")}_${(e.nome||"").split(" ")[0]}.pdf`);
+}
+function gerarContratosLote(m){
+  const ocup=m.espacos.filter(x=>!isVago(x));
+  if(!ocup.length){ toast("Nenhum comodatário ocupante","err"); return; }
+  if(!confirm(`Gerar PDF único com ${ocup.length} contratos? Espaços sem número receberão numeração automática.`)) return;
+  const doc=novoPDF(); let first=true;
+  ocup.forEach(e=>{
+    if(!e.contratoNumero){ e.contratoNumero=`${String(STATE.contratoSeq++).padStart(3,"0")}/${new Date().getFullYear()}`; }
+    if(!e.dataAssinatura) e.dataAssinatura=todayISO();
+    if(!first) doc.addPage(); first=false;
+    const W=makeWriter(doc,{head:headContrato(m.sdu||m.zona),foot:`Contrato ${e.contratoNumero} · ${m.nome}`});
+    escreverContrato(W,m,e); W.end();
+  });
+  save();
+  doc.save(`Contratos_${m.nome.replace(/\s+/g,"_")}_${todayISO()}.pdf`);
+  toast(`${ocup.length} contratos gerados`,"ok"); render();
+}
+
+/* ---- Relatório de análise ---- */
+function paginaProjeto(doc,m){
+  const temPlanta=m.planta&&m.planta.img, temMapa=m.geo&&m.geo.mapaImg;
+  if(!temPlanta&&!temMapa) return false;
+  const L=22, Wd=166;
+  doc.addPage();
+  doc.setFillColor(...RGB.azul).rect(0,0,210,16,"F");
+  doc.setFont("helvetica","bold").setFontSize(11).setTextColor(255,255,255);
+  doc.text("PROJETO E LOCALIZAÇÃO",105,10,{align:"center"});
+  let y=26;
+  doc.setFont("helvetica","bold").setFontSize(13).setTextColor(...RGB.azulD); doc.text(m.nome,L,y); y+=6;
+  if(m.geo&&m.geo.endereco){ doc.setFont("helvetica","normal").setFontSize(9).setTextColor(...RGB.tinta);
+    const ls=doc.splitTextToSize("Endereço: "+m.geo.endereco,Wd); doc.text(ls,L,y); y+=ls.length*4.2+4; } else y+=2;
+  if(temPlanta){
+    doc.setFont("helvetica","bold").setFontSize(8.5).setTextColor(...RGB.cinza); doc.text("PLANTA ARQUITETÔNICA",L,y); y+=4;
+    try{ const p=doc.getImageProperties(m.planta.img); let iw=Wd, ih=iw*p.height/p.width; const maxH= temMapa?120:150;
+      if(ih>maxH){ ih=maxH; iw=ih*p.width/p.height; } const ix=L+(Wd-iw)/2;
+      doc.setDrawColor(...RGB.linha).setLineWidth(.3).rect(ix-1,y-1,iw+2,ih+2);
+      doc.addImage(m.planta.img,"JPEG",ix,y,iw,ih,undefined,"FAST"); y+=ih+8;
+    }catch(e){ doc.setFont("helvetica","normal").setFontSize(9).setTextColor(...RGB.cinza); doc.text("(imagem da planta indisponível)",L,y); y+=8; }
+  }
+  if(temMapa){
+    doc.setFont("helvetica","bold").setFontSize(8.5).setTextColor(...RGB.cinza); doc.text("LOCALIZAÇÃO NO MAPA",L,y); y+=4;
+    try{ const p=doc.getImageProperties(m.geo.mapaImg); let iw=Wd, ih=iw*p.height/p.width; if(ih>96){ih=96; iw=ih*p.width/p.height;}
+      const ix=L+(Wd-iw)/2; doc.setDrawColor(...RGB.linha).setLineWidth(.3).rect(ix-1,y-1,iw+2,ih+2);
+      doc.addImage(m.geo.mapaImg,"JPEG",ix,y,iw,ih,undefined,"FAST"); y+=ih+5;
+    }catch(e){}
+    if(m.geo.lat!=null){ doc.setFont("helvetica","normal").setFontSize(8).setTextColor(...RGB.cinza);
+      doc.text(`Coordenadas: ${(+m.geo.lat).toFixed(5)}, ${(+m.geo.lng).toFixed(5)}`,L,y); }
+  }
+  return true;
+}
+
+function gerarRelatorioPDF(m){
+  const c=cenAprovado(m), r=calcCenario(m,c);
+  const doc=novoPDF(); const L=22, Wd=166;
+  const ftr=()=>{ const n=doc.internal.getNumberOfPages();
+    for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont("helvetica","normal").setFontSize(8).setTextColor(...RGB.cinza);
+      doc.setDrawColor(...RGB.linha).setLineWidth(.2).line(L,284,210-22,284);
+      doc.text(`Relatório de Custo de Comodato · ${m.nome}`,L,289);
+      doc.text(`${i}/${n}`,210-22,289,{align:"right"}); } };
+
+  // CAPA
+  doc.setFillColor(...RGB.azul).rect(0,0,210,70,"F");
+  doc.setFillColor(...RGB.ciano).rect(0,70,210,3,"F");
+  doc.setFont("helvetica","bold").setFontSize(9).setTextColor(190,215,255);
+  doc.text("PREFEITURA MUNICIPAL DE TERESINA",L,26);
+  doc.setFontSize(8).setTextColor(150,185,250);
+  doc.text("Superintendência de Desenvolvimento Urbano — "+(m.sdu||m.zona),L,32);
+  doc.setFont("helvetica","bold").setFontSize(21).setTextColor(255,255,255);
+  doc.text("Relatório de Custo de Comodato",L,48);
+  doc.setFont("helvetica","normal").setFontSize(13).setTextColor(210,225,255);
+  doc.text(m.nome,L,58);
+
+  // selo de cenário aprovado (canto superior direito do cabeçalho)
+  doc.setFillColor(...RGB.verde); doc.roundedRect(210-22-46,20,46,11,2,2,"F");
+  doc.setFont("helvetica","bold").setFontSize(8).setTextColor(255,255,255);
+  doc.text("CENÁRIO APROVADO",210-22-23,27,{align:"center"});
+
+  let y=88;
+  doc.setFont("helvetica","bold").setFontSize(10).setTextColor(...RGB.cinza);
+  doc.text("CENÁRIO APROVADO",L,y);
+  doc.setFont("helvetica","bold").setFontSize(14).setTextColor(...RGB.azul); doc.text(c.nome,L,y+7);
+  doc.setFont("helvetica","normal").setFontSize(9.5).setTextColor(...RGB.tinta);
+  if(c.descricao) doc.text(doc.splitTextToSize(c.descricao,Wd),L,y+13);
+
+  // cartões-resumo
+  y=120; const cards=[
+    ["CUSTO POR M²","R$ "+N2(r.custoM2)+" /mês",RGB.azul],
+    ["BOX PADRÃO ("+N2(m.areaPadrao)+" m²)",BRL(r.custoBoxPadrao),RGB.verde],
+    ["DESPESA MENSAL",BRL(r.despesasMes),RGB.ciano],
+    ["ÁREA TOTAL",N2(r.areaTotal)+" m²",RGB.ambar],
+  ];
+  const cw=(Wd-12)/4;
+  cards.forEach((cd,i)=>{ const x=L+i*(cw+4);
+    doc.setFillColor(248,250,253).setDrawColor(...RGB.linha).roundedRect(x,y,cw,26,2,2,"FD");
+    doc.setFillColor(...cd[2]).rect(x,y,2,26,"F");
+    doc.setFont("helvetica","bold").setFontSize(6.5).setTextColor(...RGB.cinza);
+    doc.text(doc.splitTextToSize(cd[0],cw-7),x+5,y+7);
+    doc.setFont("helvetica","bold").setFontSize(11).setTextColor(...RGB.tinta);
+    doc.text(cd[1],x+5,y+19); });
+
+  paginaProjeto(doc,m);
+  doc.addPage(); y=24;
+  doc.setFont("helvetica","bold").setFontSize(11).setTextColor(...RGB.azulD);
+  doc.text("1. Previsão de despesas mensais",L,y);
+  doc.autoTable({ startY:y+4, margin:{left:L,right:22},
+    head:[["Descrição","Qtd","Valor unit.","Encargos","Total (E)","Resp."]],
+    body:r.linhas.map(l=>[l.descricao,String(l.quant),BRL(num(l.valorUnit)),BRL(l.D),BRL(l.E),RESP_LABEL[l.resp]]),
+    foot:[["Provisão de pontualidade ("+PCT(r.pctP)+")","","","",BRL(r.desconto),"Gestora"],
+          ["DESPESA TOTAL MENSAL","","","",BRL(r.despesasMes),""]],
+    styles:{font:"helvetica",fontSize:8.5,cellPadding:2.2,textColor:RGB.tinta,lineColor:RGB.linha,lineWidth:.1},
+    headStyles:{fillColor:RGB.azul,textColor:255,fontSize:8,fontStyle:"bold"},
+    footStyles:{fillColor:[240,243,250],textColor:RGB.azulD,fontStyle:"bold",fontSize:8.5},
+    columnStyles:{1:{halign:"center"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right",fontStyle:"bold"},5:{halign:"center"}},
+    alternateRowStyles:{fillColor:[250,251,253]} });
+
+  let yy=doc.lastAutoTable.finalY+10;
+  doc.setFont("helvetica","bold").setFontSize(11).setTextColor(...RGB.azulD);
+  doc.text("2. Rateio por responsável",L,yy);
+  doc.autoTable({ startY:yy+4, margin:{left:L,right:22},
+    head:[["Responsável","Valor mensal","Participação"]],
+    body:[["Município (PMT)",BRL(r.valorPMT),PCT(r.pmtPctReal)],["Gestora (base do rateio)",BRL(r.valorGest),PCT(r.gestPctReal)]],
+    foot:[["Total",BRL(r.despesasMes),"100,0%"]],
+    styles:{font:"helvetica",fontSize:9,cellPadding:2.6,lineColor:RGB.linha,lineWidth:.1},
+    headStyles:{fillColor:RGB.verde,textColor:255,fontSize:8.5},
+    footStyles:{fillColor:[240,243,250],textColor:RGB.azulD,fontStyle:"bold"},
+    columnStyles:{1:{halign:"right"},2:{halign:"right"}} });
+
+  yy=doc.lastAutoTable.finalY+6;
+  doc.setFillColor(245,248,253).setDrawColor(...RGB.linha).roundedRect(L,yy,Wd,18,2,2,"FD");
+  doc.setFont("helvetica","normal").setFontSize(9).setTextColor(...RGB.tinta);
+  doc.text("Custo por m² = Cota da Gestora ÷ Área total",L+5,yy+7);
+  doc.setFont("helvetica","bold").setTextColor(...RGB.azul);
+  doc.text(`${BRL(r.valorGest)} ÷ ${N2(r.areaTotal)} m² = R$ ${N2(r.custoM2)} /m² ao mês`,L+5,yy+13);
+
+  // 3. custo por tamanho
+  doc.addPage();
+  doc.setFont("helvetica","bold").setFontSize(11).setTextColor(...RGB.azulD);
+  doc.text("3. Custo mensal por tamanho de espaço",L,26);
+  doc.autoTable({ startY:30, margin:{left:L,right:22},
+    head:[["Tipo","Área (m²)","Qtd","Valor cheio","Com desconto","Subtotal/mês"]],
+    body:r.faixas.map(f=>[f.tipo,N2(f.area),String(f.qtd),BRL(f.valor),BRL(f.valorDesc),BRL(f.valor*f.qtd)]),
+    foot:[["TOTAL",N2(r.areaTotal),String(m.espacos.length),"","",BRL(r.receitaTotal)]],
+    styles:{font:"helvetica",fontSize:8.5,cellPadding:2.2,lineColor:RGB.linha,lineWidth:.1},
+    headStyles:{fillColor:RGB.azul,textColor:255,fontSize:8},
+    footStyles:{fillColor:[240,243,250],textColor:RGB.azulD,fontStyle:"bold"},
+    columnStyles:{1:{halign:"right"},2:{halign:"center"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right",fontStyle:"bold"}},
+    alternateRowStyles:{fillColor:[250,251,253]} });
+
+  // 4. anexo por comodatário
+  yy=doc.lastAutoTable.finalY+10;
+  doc.setFont("helvetica","bold").setFontSize(11).setTextColor(...RGB.azulD);
+  doc.text("4. Anexo — custo individual por comodatário",L,yy);
+  const rows=m.espacos.map(e=>{ const v=r.custoM2*num(e.area); const vg=isVago(e);
+    return [String(e.numero),e.tipo,vg?"— VAGO —":e.nome,vg?"":e.cpf,N2(e.area),vg?"—":BRL(v),vg?"—":BRL(v*(1-r.pctP))]; });
+  doc.autoTable({ startY:yy+4, margin:{left:L,right:22},
+    head:[["Nº","Tipo","Permissionário","CPF","Área","Valor/mês","Com desc."]],
+    body:rows,
+    styles:{font:"helvetica",fontSize:7.6,cellPadding:1.7,lineColor:RGB.linha,lineWidth:.1},
+    headStyles:{fillColor:RGB.azul,textColor:255,fontSize:7.4},
+    columnStyles:{0:{halign:"center",cellWidth:9},1:{cellWidth:15},4:{halign:"right"},5:{halign:"right",fontStyle:"bold"},6:{halign:"right"}},
+    alternateRowStyles:{fillColor:[250,251,253]},
+    didParseCell:d=>{ if(d.row.raw[2]&&d.row.raw[2].includes("VAGO")){ d.cell.styles.textColor=RGB.cinza; d.cell.styles.fontStyle="italic"; } } });
+
+  ftr();
+  doc.save(`Relatorio_Analise_${m.nome.replace(/\s+/g,"_")}_${c.nome.replace(/\s+/g,"_")}.pdf`);
+  toast("Relatório gerado","ok");
+}
+
+/* =================== VIEW RELATÓRIO =================== */
+function viewRelatorio(m){
+  const c=cenAprovado(m), r=calcCenario(m,c);
+  return `
+  <div class="card" style="margin-bottom:18px">
+    <div class="card-h"><div><h3>Cenário aprovado para o relatório</h3><div class="desc">O relatório e todo o sistema usam este cenário — clique para aprovar outro</div></div></div>
+    <div class="card-b" style="display:flex;gap:10px;flex-wrap:wrap">
+      ${m.cenarios.map(cc=>{const rr=calcCenario(m,cc); const ap=cc.id===m.cenarioAprovadoId; return `<button class="tag-cenario ${ap?'active':''}" data-cen-rel="${cc.id}">${ap?ICON.check:ICON.layers} ${esc(cc.nome)} · R$ ${N2(rr.custoM2)}/m²${ap?' <span style="font-size:10px;letter-spacing:.06em;opacity:.85">· APROVADO</span>':''}</button>`;}).join("")}
+    </div>
+  </div>
+  <div class="grid g2" style="gap:18px">
+    <div class="card"><div class="card-h"><div><h3>Relatório de análise (PDF)</h3><div class="desc">Documento consolidado da metodologia e dos valores</div></div></div>
+      <div class="card-b">
+        <p class="small muted" style="margin:0 0 14px">Gera um PDF com capa institucional e quatro seções: previsão de despesas, rateio por responsável, custo por tamanho de espaço e anexo individual por comodatário — calculados pelo cenário aprovado.</p>
+        <table class="tbl"><tbody>
+          <tr><td>Mercado</td><td class="r b">${esc(m.nome)}</td></tr>
+          <tr><td>Cenário aprovado</td><td class="r b">${esc(c.nome)} <span class="badge ok">${ICON.check} aprovado</span></td></tr>
+          <tr><td>Custo por m²</td><td class="r b num">R$ ${N2(r.custoM2)}</td></tr>
+          <tr><td>Despesa mensal</td><td class="r num">${BRL(r.despesasMes)}</td></tr>
+          <tr><td>Espaços analisados</td><td class="r num">${m.espacos.length}</td></tr>
+        </tbody></table>
+        <button class="btn pri" id="ger-rel" style="margin-top:16px;width:100%;justify-content:center">${ICON.pdf} Gerar relatório de análise</button>
+      </div>
+    </div>
+    <div class="card"><div class="card-h"><div><h3>Outras saídas</h3><div class="desc">Documentos e backup</div></div></div>
+      <div class="card-b" style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn" id="rel-xlsx" style="justify-content:flex-start">${ICON.down} Exportar relação de espaços (Excel)</button>
+        <button class="btn" id="rel-csv" style="justify-content:flex-start">${ICON.down} Exportar relação de espaços (CSV)</button>
+        <button class="btn" id="rel-lote" style="justify-content:flex-start">${ICON.doc} Gerar todos os contratos (PDF único)</button>
+        <button class="btn" id="rel-bkp" style="justify-content:flex-start">${ICON.down} Backup dos dados (.json)</button>
+        <div class="note" style="margin-top:6px">${ICON.info}<div>Quer comparar cenários? Vá em <b>Custos & Cenários</b>, ajuste despesas e troque o cenário ativo — o relatório reflete sempre o cenário selecionado.</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+BIND.relatorio=(m)=>{
+  $$("[data-cen-rel]").forEach(b=>b.onclick=()=>{ aprovarCenario(m,b.dataset.cenRel); save(); render(); const cc=m.cenarios.find(x=>x.id===b.dataset.cenRel); toast("Cenário aprovado: "+(cc?cc.nome:""),"ok"); });
+  $("#ger-rel").onclick=()=>gerarRelatorioPDF(m);
+  $("#rel-xlsx").onclick=()=>exportarEspacosXLSX(m);
+  $("#rel-csv").onclick=()=>exportarEspacosCSV(m);
+  $("#rel-lote").onclick=()=>gerarContratosLote(m);
+  $("#rel-bkp").onclick=exportarBackup;
+};
+
+/* =================== BOOT =================== */
+async function boot(){
+  await load();
+  $("#menu-btn").onclick=()=>$("#side").classList.toggle("open");
+  $("#mkt-select").onchange=e=>{ if(e.target.value==="__new__"){ e.target.value=STATE.mercadoAtivoId; modalMercado(null); return; } STATE.mercadoAtivoId=e.target.value; cenarioEditId=null; save(); render();};
+  render();
+  if(!PERSIST_OK){ const sf=$(".side-foot"); if(sf) sf.innerHTML='<div style="color:#fbba00;font-weight:700;line-height:1.4">⚠ Persistência indisponível neste modo de abertura.</div><div style="margin-top:4px">Faça <b>Backup</b> antes de fechar. Para salvar automaticamente, abra o sistema por um endereço http(s).</div>'; }
+}
+document.addEventListener("DOMContentLoaded",boot);
+
+/* ============================================================
+   Parte 5 — Análise por IA · Mapa georreferenciado · Planta
+   ============================================================ */
+
+/* ---------- PDF.js ---------- */
+function ensurePdfjs(){ if(window.pdfjsLib){ try{ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }catch(e){} return true; } return false; }
+function fileToBase64(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]); fr.onerror=rej; fr.readAsDataURL(file); }); }
+async function renderPdfPage1(file,maxW=1500){
+  if(!ensurePdfjs()) throw new Error("Leitor de PDF indisponível (sem conexão).");
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  const page=await pdf.getPage(1);
+  const v1=page.getViewport({scale:1});
+  const scale=Math.min(2.2, maxW/v1.width);
+  const vp=page.getViewport({scale});
+  const c=document.createElement("canvas"); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+  await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+  return c.toDataURL("image/jpeg",0.72);
+}
+
+/* ---------- Geocodificação (OpenStreetMap / Nominatim) ---------- */
+async function reverseGeocode(lat,lng){
+  try{ const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=pt-BR`);
+    const d=await r.json(); return d.display_name||""; }catch(e){ return ""; }
+}
+async function geocodeBusca(q){
+  try{ const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&limit=1&accept-language=pt-BR`);
+    const d=await r.json(); return d[0]?{lat:+d[0].lat,lng:+d[0].lon,nome:d[0].display_name}:null; }catch(e){ return null; }
+}
+
+/* ---------- Imagem estática de mapa (tiles CARTO, compostas em canvas) ---------- */
+const lon2t=(lon,z)=>(lon+180)/360*Math.pow(2,z);
+const lat2t=(lat,z)=>{ const r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z); };
+async function gerarMapaImagem(lat,lng,zoom=16,W=660,H=380){
+  if(lat==null) return "";
+  const ts=256, cx=lon2t(lng,zoom)*ts, cy=lat2t(lat,zoom)*ts;
+  const ox=cx-W/2, oy=cy-H/2;
+  const x0=Math.floor(ox/ts),y0=Math.floor(oy/ts),x1=Math.floor((ox+W)/ts),y1=Math.floor((oy+H)/ts);
+  const c=document.createElement("canvas"); c.width=W; c.height=H; const ctx=c.getContext("2d");
+  ctx.fillStyle="#e9eef5"; ctx.fillRect(0,0,W,H);
+  const jobs=[];
+  for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){
+    jobs.push(new Promise(done=>{ const img=new Image(); img.crossOrigin="anonymous";
+      img.onload=()=>{ try{ctx.drawImage(img,Math.round(x*ts-ox),Math.round(y*ts-oy));}catch(e){} done(); };
+      img.onerror=()=>done();
+      const s="abcd"[((x%4)+(y%4))%4];
+      img.src=`https://${s}.basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${x}/${y}.png`;
+    }));
+  }
+  await Promise.all(jobs);
+  const px=W/2,py=H/2;
+  ctx.save(); ctx.shadowColor="rgba(0,0,0,.35)"; ctx.shadowBlur=6; ctx.shadowOffsetY=2;
+  ctx.fillStyle="#164194"; ctx.beginPath();
+  ctx.arc(px,py-12,10,Math.PI,0); ctx.bezierCurveTo(px+10,py-12+8,px+3,py-4,px,py+4); ctx.bezierCurveTo(px-3,py-4,px-10,py-12+8,px-10,py-12); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(px,py-12,4,0,Math.PI*2); ctx.fill();
+  try{ return c.toDataURL("image/jpeg",0.82); }catch(e){ return ""; }
+}
+
+/* ---------- Seletor de mapa (Leaflet) dentro de modal ---------- */
+let _pickMap=null, _tmpGeo=null;
+function destroyPickMap(){ if(_pickMap){ try{_pickMap.remove();}catch(e){} _pickMap=null; } }
+function initMapaPicker(mk){
+  destroyPickMap();
+  if(!window.L){ const el=$("#map-pick"); if(el) el.innerHTML='<div class="empty" style="padding:24px">Mapa indisponível (sem conexão).</div>'; return; }
+  const start = (_tmpGeo.lat!=null)?[_tmpGeo.lat,_tmpGeo.lng]:[-5.0892,-42.8019]; // Teresina
+  const zoom = _tmpGeo.zoom||13;
+  _pickMap=L.map("map-pick",{scrollWheelZoom:true}).setView(start,zoom);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    {maxZoom:19,subdomains:"abcd",attribution:"© OpenStreetMap, © CARTO"}).addTo(_pickMap);
+  const mk2=L.marker(start,{draggable:true}).addTo(_pickMap);
+  const upd=async(ll)=>{ _tmpGeo.lat=ll.lat; _tmpGeo.lng=ll.lng; _tmpGeo.zoom=_pickMap.getZoom();
+    const cc=$("#geo-coords"); if(cc) cc.textContent=`Coordenadas: ${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
+    const ie=$("#m-end"); if(ie){ ie.value="Buscando endereço…"; const end=await reverseGeocode(ll.lat,ll.lng); ie.value=end||""; _tmpGeo.endereco=end||""; } };
+  mk2.on("dragend",e=>upd(e.target.getLatLng()));
+  _pickMap.on("click",e=>{ mk2.setLatLng(e.latlng); upd(e.latlng); });
+  const bb=$("#geo-buscar"); if(bb) bb.onclick=async()=>{ const q=$("#geo-busca").value.trim(); if(!q)return;
+    bb.innerHTML='<span class="spin"></span>'; const r=await geocodeBusca(q); bb.textContent="Buscar";
+    if(r){ _pickMap.setView([r.lat,r.lng],16); mk2.setLatLng([r.lat,r.lng]); upd({lat:r.lat,lng:r.lng}); } else toast("Endereço não encontrado","err"); };
+  setTimeout(()=>{ try{_pickMap.invalidateSize();}catch(e){} },180);
+}
+
+/* ---------- Chamada à API Anthropic ---------- */
+async function chamarAnthropic(content,maxTokens=4096){
+  const key=(STATE.config&&STATE.config.apiKey||"").trim();
+  if(!key) throw new Error("Chave da API Anthropic não configurada. Informe a chave (sk-ant-...) em Ajustes (IA) ou no campo acima para usar a análise por IA.");
+  const headers={"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"};
+  let res;
+  try{
+    res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers,
+      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:maxTokens,messages:[{role:"user",content}]})});
+  }catch(e){
+    throw new Error("Não foi possível conectar à API (Failed to fetch). Verifique a internet e a chave. Ao abrir o sistema como arquivo baixado, o navegador pode bloquear a conexão — nesse caso, hospede o arquivo em um endereço http(s) ou use o sistema dentro do Claude.");
+  }
+  if(!res.ok){ let t=""; try{t=await res.text();}catch(e){}
+    if(res.status===401||res.status===403) throw new Error("Chave da API inválida ou sem permissão ("+res.status+"). Revise em Ajustes (IA).");
+    if(res.status===429) throw new Error("Limite de uso da API atingido (429). Tente novamente em instantes.");
+    throw new Error("Falha na API ("+res.status+"). "+t.slice(0,160));
+  }
+  const data=await res.json();
+  return (data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n");
+}
+async function analisarPlantaIA(file){
+  const b64=await fileToBase64(file);
+  const prompt=`Você analisa a planta arquitetônica de um mercado público brasileiro. Examine cada espaço comercial desenhado e identifique TODOS os boxes e bancas.
+
+Para CADA espaço extraia:
+- "numero": o número/identificação EXATAMENTE como rotulado na planta (ex.: "01", "12", "B-03", "Banca 5"). Leia o rótulo impresso dentro ou ao lado de cada box/banca. Só numere sequencialmente a partir de 1 se realmente não houver nenhum rótulo legível.
+- "tipo": "Box" para lojas/boxes fechados; "Banca" para bancas ou espaços menores abertos. Use a legenda da planta quando existir.
+- "calcArea": as dimensões no formato "largura x comprimento" (ex.: "2,35 m x 2,50 m"), quando indicadas.
+- "area": a área em metros quadrados (número com duas casas). Se não estiver escrita, calcule a partir das dimensões.
+- "atividade": o ramo/atividade escrito no espaço, se houver (ex.: "Açougue", "Hortifruti", "Lanchonete", "Peixaria"). Deixe "" se não estiver indicado na planta.
+
+Responda APENAS com um array JSON válido, sem markdown e sem texto extra, no formato exato:
+[{"tipo":"Box","numero":"01","calcArea":"2,35 m x 2,50 m","area":5.88,"atividade":"Açougue"}]
+Liste os espaços na ordem de numeração da planta e não invente espaços que não estejam desenhados.`;
+  const txt=await chamarAnthropic([{type:"document",source:{type:"base64",media_type:"application/pdf",data:b64}},{type:"text",text:prompt}],4096);
+  let arr; const mt=txt.match(/\[[\s\S]*\]/);
+  try{ arr=JSON.parse(mt?mt[0]:txt); }catch(e){ throw new Error("A IA não retornou dados estruturados. Tente uma planta mais legível."); }
+  if(!Array.isArray(arr)||!arr.length) throw new Error("Nenhum espaço foi identificado na planta.");
+  return arr.map(o=>({tipo:(/banca/i.test(o.tipo||""))?"Banca":"Box",numero:o.numero??"",calcArea:o.calcArea||"",area:num(o.area),atividade:o.atividade||""}));
+}
+
+/* ---------- Modal: Análise da planta por IA ---------- */
+let _iaResultado=null, _iaFile=null, _iaPlantaImg=null;
+function modalAnaliseIA(m){
+  _iaResultado=null; _iaFile=null; _iaPlantaImg=null;
+  const temChave=!!(STATE.config&&STATE.config.apiKey);
+  openModal("Analisar planta com IA",`
+    <div class="ia-bar">${ICON.ia} Inteligência artificial</div>
+    <p class="small muted" style="margin:8px 0 12px">Anexe o PDF da planta arquitetônica. A IA identifica os boxes e bancas e preenche tipo, dimensões e área para revisão antes de aplicar ao cadastro.</p>
+    <div class="dropzone" id="ia-drop">${ICON.upload}<div class="ttl">Clique para anexar a planta (PDF)</div><div class="sub">a primeira página também será usada na capa do relatório</div></div>
+    <input type="file" id="ia-file" accept="application/pdf" style="display:none">
+    <div id="ia-prev"></div>
+    ${temChave?"":`<div class="field" style="margin-top:14px"><label>Chave da API Anthropic (necessária fora do Claude)</label>
+      <input id="ia-key" type="password" placeholder="sk-ant-..."><div class="hint">Fica salva apenas neste navegador. Obtenha em console.anthropic.com.</div></div>`}
+    <div id="ia-status"></div>
+    <div id="ia-out"></div>
+  `,null,{lg:true,noCancel:false,okLabel:null});
+  // sem botão OK padrão; usamos botões próprios
+  $("#mok")?.remove();
+  const drop=$("#ia-drop"), file=$("#ia-file");
+  drop.onclick=()=>file.click();
+  file.onchange=async()=>{ const f=file.files[0]; if(!f)return; _iaFile=f;
+    drop.classList.add("has"); drop.querySelector(".ttl").textContent=f.name;
+    try{ _iaPlantaImg=await renderPdfPage1(f); $("#ia-prev").innerHTML=`<div class="planta-prev"><img src="${_iaPlantaImg}"></div>`; }catch(e){ $("#ia-prev").innerHTML=`<div class="note warn">${ICON.alert}<div>${esc(e.message)}</div></div>`; }
+    $("#ia-status").innerHTML=`<button class="btn pri" id="ia-run" style="width:100%;justify-content:center;margin-top:12px">${ICON.ia} Analisar áreas com IA</button>`;
+    $("#ia-run").onclick=()=>rodarIA(m);
+  };
+}
+async function rodarIA(m){
+  if(!_iaFile){ toast("Anexe a planta primeiro","err"); return; }
+  const keyInput=$("#ia-key"); if(keyInput&&keyInput.value.trim()){ STATE.config.apiKey=keyInput.value.trim(); save(); }
+  $("#ia-status").innerHTML=`<div class="ia-status"><span class="spin"></span> Analisando a planta com IA… isso pode levar alguns segundos.</div>`;
+  $("#ia-out").innerHTML="";
+  try{
+    _iaResultado=await analisarPlantaIA(_iaFile);
+    // salva imagem da planta no mercado (capa)
+    if(_iaPlantaImg){ m.planta={img:_iaPlantaImg,nome:_iaFile.name}; save(); }
+    renderIAResultado(m);
+  }catch(e){ $("#ia-status").innerHTML=`<div class="note warn">${ICON.alert}<div>${esc(e.message)}</div></div>
+    <button class="btn" id="ia-retry" style="margin-top:10px">Tentar novamente</button>`;
+    $("#ia-retry").onclick=()=>{$("#ia-status").innerHTML=`<button class="btn pri" id="ia-run" style="width:100%;justify-content:center">${ICON.ia} Analisar áreas com IA</button>`; $("#ia-run").onclick=()=>rodarIA(m);}; }
+}
+function renderIAResultado(m){
+  const r=_iaResultado;
+  $("#ia-status").innerHTML=`<div class="ia-status" style="background:#f3fbf5;border-color:#bfe6c9;color:#0c7d2a">${ICON.check} ${r.length} espaços identificados pela IA. Revise e edite se necessário.</div>`;
+  $("#ia-out").innerHTML=`
+    <div class="tbl-wrap" style="max-height:240px;overflow:auto;margin-top:10px;border:1px solid var(--linha);border-radius:10px">
+      <table class="tbl"><thead><tr><th>Nº</th><th>Tipo</th><th>Atividade / Ramo</th><th>Dimensões</th><th class="r">Área (m²)</th></tr></thead><tbody id="ia-rows">
+      ${r.map((o,i)=>`<tr>
+        <td><input class="cell" data-i="${i}" data-k="numero" value="${esc(o.numero)}" style="max-width:60px"></td>
+        <td><select class="cell" data-i="${i}" data-k="tipo"><option ${o.tipo==='Box'?'selected':''}>Box</option><option ${o.tipo==='Banca'?'selected':''}>Banca</option></select></td>
+        <td><input class="cell" data-i="${i}" data-k="atividade" value="${esc(o.atividade||'')}" placeholder="—"></td>
+        <td><input class="cell" data-i="${i}" data-k="calcArea" value="${esc(o.calcArea)}"></td>
+        <td class="r"><input class="cell r" data-i="${i}" data-k="area" value="${esc(o.area)}" style="max-width:80px"></td>
+      </tr>`).join("")}
+      </tbody></table>
+    </div>
+    <div class="note" style="margin-top:10px">${ICON.info}<div>Revise os dados extraídos. Os nomes dos permissionários não vêm da planta — os espaços entram como <b>VAGO</b> e você os atribui depois.</div></div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn" id="ia-merge">${ICON.plus} Adicionar aos existentes</button>
+      <button class="btn pri" id="ia-replace">${ICON.check} Substituir cadastro (${m.espacos.length} atuais)</button>
+    </div>`;
+  $$("#ia-rows [data-i]").forEach(inp=>inp.onchange=()=>{ const i=+inp.dataset.i,k=inp.dataset.k; _iaResultado[i][k]=(k==="area")?num(inp.value):inp.value; });
+  $("#ia-merge").onclick=()=>aplicarIA(m,false);
+  $("#ia-replace").onclick=()=>aplicarIA(m,true);
+}
+function aplicarIA(m,replace){
+  const base = replace?0:Math.max(0,...m.espacos.map(e=>+e.numero||0));
+  const novos=_iaResultado.map((o,i)=>({id:uid(),tipo:o.tipo,numero:o.numero||(base+i+1),nome:"VAGO",rg:"",cpf:"",atividade:o.atividade||"",fantasia:"",calcArea:o.calcArea,area:num(o.area),contratoNumero:"",dataAssinatura:""}));
+  if(replace) m.espacos=novos; else m.espacos=m.espacos.concat(novos);
+  save(); $("#modal-root").innerHTML=""; render();
+  toast(`${novos.length} espaços ${replace?"importados":"adicionados"} da planta`,"ok");
+}
+
+/* ---------- Modal: Ajustes (chave IA) ---------- */
+function modalAjustes(){
+  openModal("Ajustes",`
+    <div class="section-title">Inteligência artificial</div>
+    <div class="field"><label>Chave da API Anthropic</label>
+      <input id="cfg-key" type="password" value="${esc(STATE.config.apiKey||"")}" placeholder="sk-ant-...">
+      <div class="hint">Usada para analisar plantas por IA fora do ambiente do Claude. Fica salva somente neste navegador (não é enviada a mais ninguém).</div></div>
+    <div class="note warn">${ICON.alert}<div>Trate sua chave como senha. Em computadores compartilhados, prefira remover após o uso.</div></div>
+  `,()=>{ STATE.config.apiKey=$("#cfg-key").value.trim(); save(); toast("Ajustes salvos","ok"); },{okLabel:"Salvar"});
+}
+
+/* ---------- Exportação da relação de espaços (Excel / CSV) ---------- */
+function _baixar(blob,nome){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nome; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1500); }
+const _r2=n=>Math.round((n||0)*100)/100;
+function dadosEspacos(m){
+  const c=cenAprovado(m), r=calcCenario(m,c);
+  const linhas=m.espacos.map(e=>{ const vg=isVago(e); const v=vg?null:r.custoM2*num(e.area);
+    return {num:e.numero,tipo:e.tipo,nome:vg?"VAGO":e.nome,cpf:e.cpf||"",rg:e.rg||"",atividade:e.atividade||"",fantasia:e.fantasia||"",
+      dim:e.calcArea||"",area:num(e.area),valor:v,valorDesc:v==null?null:v*(1-r.pctP),contrato:e.contratoNumero||"",sit:vg?"Vago":"Ocupado"}; });
+  const totalArea=linhas.reduce((s,l)=>s+l.area,0), totalValor=linhas.reduce((s,l)=>s+(l.valor||0),0), totalDesc=linhas.reduce((s,l)=>s+(l.valorDesc||0),0);
+  return {c,r,linhas,totalArea,totalValor,totalDesc};
+}
+const _COLS=["Nº","Tipo","Permissionário","CPF","RG","Atividade","Nome fantasia","Dimensões","Área (m²)","Valor mensal (R$)","Valor c/ desconto (R$)","Nº contrato","Situação"];
+function exportarEspacosXLSX(m){
+  if(!window.XLSX){ toast("Biblioteca Excel indisponível (sem conexão)","err"); return; }
+  const {c,r,linhas,totalArea,totalValor,totalDesc}=dadosEspacos(m);
+  const aoa=[[`Relação de espaços — ${m.nome}`],
+    [`Cenário aprovado: ${c.nome}  ·  R$ ${N2(r.custoM2)}/m²  ·  área total ${N2(r.areaTotal)} m²  ·  ${linhas.length} espaços`],[],_COLS];
+  linhas.forEach(l=>aoa.push([l.num,l.tipo,l.nome,l.cpf,l.rg,l.atividade,l.fantasia,l.dim,_r2(l.area),
+    l.valor==null?"":_r2(l.valor),l.valorDesc==null?"":_r2(l.valorDesc),l.contrato,l.sit]));
+  aoa.push(["TOTAL","","","","","","","",_r2(totalArea),_r2(totalValor),_r2(totalDesc),"",""]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"]=[{wch:7},{wch:8},{wch:30},{wch:16},{wch:13},{wch:18},{wch:20},{wch:18},{wch:11},{wch:16},{wch:18},{wch:13},{wch:10}];
+  ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:12}},{s:{r:1,c:0},e:{r:1,c:12}}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Espaços");
+  XLSX.writeFile(wb,`Relacao_Espacos_${m.nome.replace(/\s+/g,"_")}.xlsx`);
+  toast("Excel exportado","ok");
+}
+function exportarEspacosCSV(m){
+  const {c,r,linhas,totalArea,totalValor,totalDesc}=dadosEspacos(m);
+  const q=v=>{ v=String(v??""); return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const sep=";", L=[];
+  L.push(q(`Relação de espaços - ${m.nome}`));
+  L.push(q(`Cenário aprovado: ${c.nome} (R$ ${N2(r.custoM2)}/m²) - ${linhas.length} espacos`));
+  L.push("");
+  L.push(_COLS.map(q).join(sep));
+  linhas.forEach(l=>L.push([l.num,l.tipo,l.nome,l.cpf,l.rg,l.atividade,l.fantasia,l.dim,N2(l.area),
+    l.valor==null?"":N2(l.valor),l.valorDesc==null?"":N2(l.valorDesc),l.contrato,l.sit].map(q).join(sep)));
+  L.push(["TOTAL","","","","","","","",N2(totalArea),N2(totalValor),N2(totalDesc),"",""].map(q).join(sep));
+  _baixar(new Blob(["\uFEFF"+L.join("\r\n")],{type:"text/csv;charset=utf-8"}),`Relacao_Espacos_${m.nome.replace(/\s+/g,"_")}.csv`);
+  toast("CSV exportado","ok");
+}
+
+</script>
+</body>
+</html>
